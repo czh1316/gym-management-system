@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import http from '@/api/http'
@@ -9,27 +9,9 @@ const route = useRoute()
 const router = useRouter()
 
 const roleOptions = [
-  {
-    value: 'ADMIN',
-    label: '管理员',
-    account: 'admin',
-    password: '123456',
-    placeholder: '请输入管理员账号',
-  },
-  {
-    value: 'COACH',
-    label: '教练',
-    account: 'coach01',
-    password: '123456',
-    placeholder: '请输入教练账号',
-  },
-  {
-    value: 'MEMBER',
-    label: '会员',
-    account: 'M1001',
-    password: '123456',
-    placeholder: '请输入会员号或手机号',
-  },
+  { value: 'ADMIN', label: '管理员', placeholder: '请输入管理员账号' },
+  { value: 'COACH', label: '教练', placeholder: '请输入教练账号' },
+  { value: 'MEMBER', label: '会员', placeholder: '请输入账号、会员号或手机号' },
 ]
 
 const validRoles = roleOptions.map((item) => item.value)
@@ -38,7 +20,7 @@ const initialRole = validRoles.includes(queryRole)
   ? queryRole
   : validRoles.includes(getLastRole())
     ? getLastRole()
-    : 'ADMIN'
+    : 'MEMBER'
 
 const role = ref(initialRole)
 const loading = ref(false)
@@ -46,16 +28,9 @@ const error = ref('')
 const form = reactive({ account: '', password: '' })
 const currentRole = computed(() => roleOptions.find((item) => item.value === role.value) || roleOptions[0])
 
-function fillDemo(value) {
-  const item = roleOptions.find((option) => option.value === value) || roleOptions[0]
-  form.account = item.account
-  form.password = item.password
-  error.value = ''
-}
-
 function onRoleChange(value) {
   role.value = value
-  fillDemo(value)
+  error.value = ''
 }
 
 async function submit() {
@@ -88,8 +63,6 @@ async function submit() {
     loading.value = false
   }
 }
-
-onMounted(() => fillDemo(role.value))
 </script>
 
 <template>
@@ -139,6 +112,10 @@ onMounted(() => fillDemo(role.value))
         </el-button>
       </el-form>
 
+      <div class="login-register">
+        <span>还没有会员账号？</span>
+        <router-link to="/register">立即注册</router-link>
+      </div>
     </el-card>
     <div class="login-foot">© 2026 健身房管理系统 · 数据驱动智能健身俱乐部管理系统</div>
   </div>
@@ -198,13 +175,18 @@ onMounted(() => fillDemo(role.value))
 .login-button {
   width: 100%;
 }
-.demo-tip {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid #ebeef5;
-  font-size: 12px;
-  line-height: 1.7;
+.login-register {
+  margin-top: 14px;
+  font-size: 13px;
   color: #909399;
+  text-align: center;
+}
+.login-register a {
+  color: #409eff;
+  text-decoration: none;
+}
+.login-register a:hover {
+  text-decoration: underline;
 }
 .login-foot {
   margin-top: 16px;

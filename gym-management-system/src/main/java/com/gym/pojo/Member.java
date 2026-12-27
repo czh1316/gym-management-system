@@ -11,6 +11,7 @@ public class Member {
 
     private Long id;
     private String memberNo;
+    private String username;
     private String passwordHash;
     private String name;
     private String gender;
@@ -40,6 +41,14 @@ public class Member {
 
     public void setMemberNo(String memberNo) {
         this.memberNo = memberNo;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
     }
 
     public String getPasswordHash() {

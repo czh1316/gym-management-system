@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * 业务枚举与通用校验/数值工具。所有非法参数统一抛 400 中文提示。
@@ -38,6 +39,11 @@ public final class Rules {
     public static final Set<String> BOOKING_TYPES = ordered("ALL", "CLASS", "COACH");
     public static final Set<String> BOOKING_SCOPES = ordered("all", "upcoming", "history");
     public static final Set<String> CLASS_SCOPES = ordered("all", "upcoming", "history");
+
+    /** 会员自助注册时自定义的登录账号：3-20 位，以字母或中文开头，可含数字/下划线。 */
+    public static final Pattern MEMBER_USERNAME_PATTERN =
+            Pattern.compile("^[A-Za-z\\u4e00-\\u9fa5][A-Za-z0-9_\\u4e00-\\u9fa5]{2,19}$");
+    public static final Pattern MOBILE_PHONE_PATTERN = Pattern.compile("^1[3-9]\\d{9}$");
 
     public static final DateTimeFormatter HH_MM = DateTimeFormatter.ofPattern("HH:mm");
     public static final DateTimeFormatter MM_DD = DateTimeFormatter.ofPattern("MM-dd");

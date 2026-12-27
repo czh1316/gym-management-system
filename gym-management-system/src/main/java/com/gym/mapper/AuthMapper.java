@@ -11,6 +11,12 @@ public interface AuthMapper {
 
     Coach findCoachByUsername(@Param("username") String username);
 
-    /** 会员账号可用 member_no 或手机号。 */
+    /** 会员账号可用自定义 username、member_no 或手机号。 */
     Member findMemberByAccount(@Param("account") String account);
+
+    int countMemberByUsername(@Param("username") String username);
+
+    int countMemberByMemberNo(@Param("memberNo") String memberNo);
+
+    int countMemberByPhone(@Param("phone") String phone);
 }

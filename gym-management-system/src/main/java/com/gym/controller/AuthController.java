@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 认证：登录 / 退出 / 当前登录用户（HttpSession + JSESSIONID）。
+ * 认证：登录 / 会员注册 / 退出 / 当前登录用户（HttpSession + JSESSIONID）。
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -30,6 +30,13 @@ public class AuthController {
     @PostMapping("/login")
     public ApiResponse<LoginUser> login(@RequestBody Requests.LoginRequest request, HttpSession session) {
         LoginUser user = authService.login(request);
+        session.setAttribute(AuthInterceptor.SESSION_KEY, user);
+        return ApiResponse.ok(user);
+    }
+
+    @PostMapping("/register")
+    public ApiResponse<LoginUser> register(@RequestBody Requests.RegisterRequest request, HttpSession session) {
+        LoginUser user = authService.register(request);
         session.setAttribute(AuthInterceptor.SESSION_KEY, user);
         return ApiResponse.ok(user);
     }

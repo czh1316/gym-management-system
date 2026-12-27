@@ -14,6 +14,9 @@ public final class Requests {
     public record LoginRequest(String role, String account, String password) {
     }
 
+    public record RegisterRequest(String username, String password, String name, String gender, String phone) {
+    }
+
     public record StatusRequest(String status) {
     }
 

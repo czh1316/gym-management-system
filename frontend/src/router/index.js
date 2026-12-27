@@ -19,6 +19,12 @@ const routes = [
     meta: { title: '登录' },
   },
   {
+    path: '/register',
+    name: 'register',
+    component: () => import('@/views/Register.vue'),
+    meta: { title: '注册' },
+  },
+  {
     path: '/admin',
     component: AppLayout,
     redirect: '/admin/dashboard',
@@ -87,7 +93,7 @@ router.beforeEach(async (to) => {
   const meta = to.meta || {}
   let user = getStoredUser()
 
-  if (to.path === '/login') {
+  if (to.path === '/login' || to.path === '/register') {
     if (user && !to.query.role) return homeForRole(user.role)
     return true
   }

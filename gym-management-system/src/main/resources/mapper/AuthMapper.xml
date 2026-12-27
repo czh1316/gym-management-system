@@ -11,7 +11,19 @@
     </select>
 
     <select id="findMemberByAccount" resultType="com.gym.pojo.Member">
-        SELECT * FROM member WHERE member_no = #{account} OR phone = #{account} LIMIT 1
+        SELECT * FROM member WHERE username = #{account} OR member_no = #{account} OR phone = #{account} LIMIT 1
+    </select>
+
+    <select id="countMemberByUsername" resultType="int">
+        SELECT COUNT(*) FROM member WHERE username = #{username}
+    </select>
+
+    <select id="countMemberByMemberNo" resultType="int">
+        SELECT COUNT(*) FROM member WHERE member_no = #{memberNo}
+    </select>
+
+    <select id="countMemberByPhone" resultType="int">
+        SELECT COUNT(*) FROM member WHERE phone = #{phone}
     </select>
 
 </mapper>

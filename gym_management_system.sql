@@ -32,6 +32,7 @@ CREATE TABLE `admin` (
 CREATE TABLE `member` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `member_no` VARCHAR(20) NOT NULL,
+  `username` VARCHAR(50) NULL COMMENT '会员自定义登录账号（自助注册）',
   `password_hash` VARCHAR(255) NOT NULL,
   `name` VARCHAR(50) NOT NULL,
   `gender` VARCHAR(10) NOT NULL DEFAULT '男',
@@ -48,6 +49,7 @@ CREATE TABLE `member` (
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_member_no` (`member_no`),
+  UNIQUE KEY `uk_member_username` (`username`),
   UNIQUE KEY `uk_member_phone` (`phone`),
   KEY `idx_member_status` (`status`),
   KEY `idx_member_joined` (`joined_at`)

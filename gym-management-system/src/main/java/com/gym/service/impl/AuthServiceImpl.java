@@ -6,17 +6,21 @@ import com.gym.common.PasswordUtil;
 import com.gym.common.Rules;
 import com.gym.dto.Requests;
 import com.gym.mapper.AuthMapper;
+import com.gym.mapper.MemberMapper;
 import com.gym.pojo.Admin;
 import com.gym.pojo.Coach;
 import com.gym.pojo.Member;
 import com.gym.service.AuthService;
 import com.gym.vo.LoginUser;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.Map;
 
 /**
- * 登录认证：按角色校验账号密码（PBKDF2），停用/冻结账号禁止登录。
+ * 登录认证与会员自助注册：PBKDF2 存密码，停用/冻结账号禁止登录。
  */
 @Service
 public class AuthServiceImpl implements AuthService {
@@ -47,9 +51,68 @@ public class AuthServiceImpl implements AuthService {
     );
 
     private final AuthMapper authMapper;
+    private final MemberMapper memberMapper;
 
-    public AuthServiceImpl(AuthMapper authMapper) {
+    public AuthServiceImpl(AuthMapper authMapper, MemberMapper memberMapper) {
         this.authMapper = authMapper;
+        this.memberMapper = memberMapper;
+    }
+
+    /**
+     * 会员自助注册：用户自定义登录账号、姓名、手机号与密码，生成会员号后自动登录。
+     * 管理员、教练账号仍由后台创建，不开放自助注册。
+     */
+    @Override
+    @Transactional
+    public LoginUser register(Requests.RegisterRequest request) {
+        if (request == null) {
+            throw BusinessException.badRequest("请填写注册信息");
+        }
+        String username = Params.requireText(request.username(), "账号");
+        if (!Rules.MEMBER_USERNAME_PATTERN.matcher(username).matches()) {
+            throw BusinessException.badRequest("账号需为 3-20 位字母、数字、下划线或中文，且以字母或中文开头");
+        }
+        if (username.matches("(?i)^m\\d+$")) {
+            throw BusinessException.badRequest("账号不能使用会员号格式，请更换");
+        }
+        String name = Params.requireText(request.name(), "姓名");
+        if (name.length() > 50) {
+            throw BusinessException.badRequest("姓名不能超过 50 个字符");
+        }
+        String gender = Rules.optionalIn(request.gender(), Rules.GENDERS, "性别", "男");
+        String phone = Params.requireText(request.phone(), "手机号");
+        if (!Rules.MOBILE_PHONE_PATTERN.matcher(phone).matches()) {
+            throw BusinessException.badRequest("请输入正确的 11 位手机号");
+        }
+        String password = request.password() == null ? "" : request.password();
+        if (password.isBlank()) {
+            throw BusinessException.badRequest("请输入密码");
+        }
+        if (password.length() < 6 || password.length() > 50) {
+            throw BusinessException.badRequest("密码长度需为 6-50 位");
+        }
+        if (authMapper.countMemberByUsername(username) > 0 || authMapper.countMemberByMemberNo(username) > 0) {
+            throw BusinessException.conflict("账号已被注册，请更换");
+        }
+        if (authMapper.countMemberByPhone(phone) > 0) {
+            throw BusinessException.conflict("手机号已被注册");
+        }
+
+        Member member = new Member();
+        member.setUsername(username);
+        member.setName(name);
+        member.setGender(gender);
+        member.setPhone(phone);
+        member.setStatus("ACTIVE");
+        member.setJoinedAt(LocalDate.now());
+        member.setPasswordHash(PasswordUtil.hash(password));
+        member.setMemberNo("M" + Rules.padNumber(memberMapper.maxMemberSeq() + 1, 4));
+        try {
+            memberMapper.insert(member);
+        } catch (DuplicateKeyException ex) {
+            throw BusinessException.conflict("账号或手机号已被注册，请更换后重试");
+        }
+        return memberUser(member);
     }
 
     @Override
@@ -102,15 +165,21 @@ public class AuthServiceImpl implements AuthService {
                 if ("FROZEN".equals(member.getStatus())) {
                     throw BusinessException.forbidden("账号已冻结，请联系管理员");
                 }
-                user.setId(member.getId());
-                user.setRole("MEMBER");
-                user.setName(member.getName());
-                user.setAccount(member.getMemberNo());
-                user.setTitle("会员");
-                user.setMemberNo(member.getMemberNo());
+                user = memberUser(member);
             }
             default -> throw BusinessException.badRequest("登录角色不正确");
         }
+        return user;
+    }
+
+    private LoginUser memberUser(Member member) {
+        LoginUser user = new LoginUser();
+        user.setId(member.getId());
+        user.setRole("MEMBER");
+        user.setName(member.getName());
+        user.setAccount(Params.trimToNull(member.getUsername()) == null ? member.getMemberNo() : member.getUsername());
+        user.setTitle("会员");
+        user.setMemberNo(member.getMemberNo());
         return user;
     }
 }

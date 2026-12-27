@@ -9,7 +9,7 @@
  * 环境：GYM_WEB_BASE=http://localhost:5173、GYM_API_BASE=http://localhost:8081、CHROME_PATH 可覆盖。
  *
  * 覆盖：
- *  - 登录页：居中 el-card、三角色 radio、演示账号自动填充、登录/退出、未登录/跨角色路由守卫；
+ *  - 登录页：居中 el-card、三角色 radio、空表单登录、会员注册入口、登录/退出、未登录/跨角色路由守卫；
  *  - 设计回归：深蓝灰侧栏 #304156、选中菜单 #ffd04b、默认蓝主按钮 #409EFF、白底主区、无 img/旧品牌图；
  *  - 管理员 12 页全部打开：h2 PageHeader、非占位、无 console error/pageerror/5xx/非预期 4xx、无横向溢出；
  *    dashboard/analytics 图表 canvas 有数据并切换 7/30/90 天；
@@ -402,7 +402,7 @@ async function assertTextBasics(page, label, { minLen = 220 } = {}) {
 const P = {}
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 阶段 1 · 登录页（朴素版：居中 el-card / 角色 radio / 演示账号自动填充）
+// 阶段 1 · 登录页（朴素版：居中 el-card / 角色 radio / 空表单登录 / 会员注册入口）
 // ═══════════════════════════════════════════════════════════════════════════
 async function phaseLogin(browser) {
   setGroup('1. 登录页 · 朴素 el-card / 角色切换 / 演示账号 / 管理员登录')
@@ -425,8 +425,10 @@ async function phaseLogin(browser) {
       imgs: document.querySelectorAll('img').length,
       bg: getComputedStyle(document.querySelector('.login-page')).backgroundColor,
       cardBg: getComputedStyle(card).backgroundColor,
+      activeRole: document.querySelector('.el-radio-button.is-active')?.innerText.trim() || '',
       accountValue: document.querySelector('.login-form input')?.value || '',
       passwordValue: document.querySelectorAll('.login-form input')[1]?.value || '',
+      registerLink: document.querySelector('.login-register a')?.textContent?.trim() || '',
       buttonW: Math.round(document.querySelector('.login-button')?.getBoundingClientRect().width || 0),
       formW: Math.round(document.querySelector('.login-form')?.getBoundingClientRect().width || 0),
     }
@@ -434,17 +436,19 @@ async function phaseLogin(browser) {
   check('登录页为居中 el-card（约 420px 宽，白/浅灰底）', loginInfo.cardW >= 380 && loginInfo.cardW <= 430 && loginInfo.cardCentered, JSON.stringify(loginInfo))
   check('登录页为朴素风格：无图片、无 Hero/插画', loginInfo.imgs === 0 && loginInfo.cardBg === 'rgb(255, 255, 255)', `imgs=${loginInfo.imgs} cardBg=${loginInfo.cardBg}`)
   check('登录页存在 3 个角色单选（管理员/教练/会员）', loginInfo.radios.join(',') === '管理员,教练,会员', JSON.stringify(loginInfo.radios))
-  check('登录页默认管理员角色并自动填充账号 admin / 密码 123456', loginInfo.accountValue === 'admin' && loginInfo.passwordValue === '123456', `账号=${loginInfo.accountValue} 密码=${loginInfo.passwordValue}`)
+  check('登录页默认选中会员角色', loginInfo.activeRole === '会员', loginInfo.activeRole)
+  check('登录页不预置演示账号：账号与密码输入框均为空', loginInfo.accountValue === '' && loginInfo.passwordValue === '', `账号=${loginInfo.accountValue} 密码=${loginInfo.passwordValue}`)
+  check('登录页提供“立即注册”会员注册入口', loginInfo.registerLink === '立即注册', loginInfo.registerLink)
   check('登录按钮为全宽（与表单同宽）', loginInfo.formW > 0 && Math.abs(loginInfo.buttonW - loginInfo.formW) <= 2, `button=${loginInfo.buttonW} form=${loginInfo.formW}`)
 
-  for (const [label, acct] of [['教练', 'coach01'], ['会员', 'M1001'], ['管理员', 'admin']]) {
+  for (const [label, placeholder] of [['教练', '请输入教练账号'], ['会员', '请输入账号、会员号或手机号'], ['管理员', '请输入管理员账号']]) {
     await page.locator('.el-radio-button').filter({ hasText: label }).first().click()
     await page.waitForTimeout(300)
     const inputs = page.locator('.login-form input')
     const v = await inputs.nth(0).inputValue()
     const pwd = await inputs.nth(1).inputValue()
     const ph = await inputs.nth(0).getAttribute('placeholder')
-    check(`切换“${label}”角色后自动填充账号 ${acct} / 密码 123456`, v === acct && pwd === '123456', `账号=${v} 密码=${pwd} 占位=${ph}`)
+    check(`切换“${label}”角色：表单为空且提示文案正确`, v === '' && pwd === '' && ph === placeholder, `账号=${v} 密码=${pwd} 占位=${ph}`)
   }
   await shot(page, 'e2e-01-login.png')
   await assertNoOverflow(page, '登录页')
