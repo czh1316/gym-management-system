@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gym.mapper.BookingMapper">
+
+    <!-- 团课预约 + 私教预约 统一视图 -->
+    <sql id="bookingUnion">
+        SELECT cb.id AS id, cb.booking_no AS bookingNo, 'CLASS' AS type, cb.member_id AS memberId,
+               m.name AS memberName, m.member_no AS memberNo, m.phone AS memberPhone,
+               c.name AS itemName, c.category AS category, c.coach_id AS coachId, co.name AS coachName,
+               c.venue_id AS venueId, v.name AS venueName, c.start_time AS startTime, c.end_time AS endTime,
+               cb.status AS status, NULL AS focus, NULL AS note, cb.created_at AS createdAt
+        FROM class_booking cb
+        JOIN fitness_class c ON c.id = cb.class_id
+        JOIN member m ON m.id = cb.member_id
+        JOIN coach co ON co.id = c.coach_id
+        JOIN venue v ON v.id = c.venue_id
+        UNION ALL
+        SELECT pb.id, pb.booking_no, 'COACH', pb.member_id,
+               m.name, m.member_no, m.phone,
+               CASE WHEN pb.focus IS NOT NULL AND pb.focus &lt;&gt; ''
+                    THEN CONCAT('私教 · ', pb.focus) ELSE '私教训练' END,
+               NULL, pb.coach_id, co.name,
+               NULL, NULL, pb.start_time, pb.end_time,
+               pb.status, pb.focus, pb.note, pb.created_at
+        FROM coach_booking pb
+        JOIN member m ON m.id = pb.member_id
+        JOIN coach co ON co.id = pb.coach_id
+    </sql>
+
+    <sql id="bookingFilter">
+        <where>
+            <if test="memberId != null"> AND t.memberId = #{memberId}</if>
+            <if test="coachId != null"> AND t.coachId = #{coachId}</if>
+            <if test="type != null and type != '' and type != 'ALL'"> AND t.type = #{type}</if>
+            <if test="status != null and status != ''"> AND t.status = #{status}</if>
+            <if test="scope == 'upcoming'"> AND t.status = 'CONFIRMED' AND t.startTime &gt;= NOW()</if>
+            <if test="scope == 'history'"> AND NOT (t.status = 'CONFIRMED' AND t.startTime &gt;= NOW())</if>
+            <if test="date != null and date != ''"> AND DATE(t.startTime) = #{date}</if>
+            <if test="excludeCancelled != null and excludeCancelled"> AND t.status &lt;&gt; 'CANCELLED'</if>
+            <if test="keyword != null and keyword != ''">
+                AND (t.memberName LIKE CONCAT('%', #{keyword}, '%')
+                     OR t.memberNo LIKE CONCAT('%', #{keyword}, '%')
+                     OR t.memberPhone LIKE CONCAT('%', #{keyword}, '%')
+                     OR t.coachName LIKE CONCAT('%', #{keyword}, '%')
+                     OR t.itemName LIKE CONCAT('%', #{keyword}, '%')
+                     OR t.bookingNo LIKE CONCAT('%', #{keyword}, '%')
+                     OR t.focus LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </sql>
+
+    <select id="findBookings" resultType="com.gym.vo.BookingVO">
+        SELECT * FROM ( <include refid="bookingUnion"/> ) t
+        <include refid="bookingFilter"/>
+        <choose>
+            <when test="orderCreated != null and orderCreated">ORDER BY t.createdAt DESC, t.id DESC</when>
+            <when test="orderAsc != null and orderAsc">ORDER BY t.startTime ASC, t.id ASC</when>
+            <otherwise>ORDER BY t.startTime DESC, t.id DESC</otherwise>
+        </choose>
+        <if test="limit != null">LIMIT #{limit}</if>
+        <if test="limit == null and pageSize != null">LIMIT #{offset}, #{pageSize}</if>
+    </select>
+
+    <select id="countBookings" resultType="long">
+        SELECT COUNT(*) FROM ( <include refid="bookingUnion"/> ) t
+        <include refid="bookingFilter"/>
+    </select>
+
+    <select id="findClassBookingVO" resultType="com.gym.vo.BookingVO">
+        SELECT * FROM ( <include refid="bookingUnion"/> ) t WHERE t.type = 'CLASS' AND t.id = #{id}
+    </select>
+
+    <select id="findCoachBookingVO" resultType="com.gym.vo.BookingVO">
+        SELECT * FROM ( <include refid="bookingUnion"/> ) t WHERE t.type = 'COACH' AND t.id = #{id}
+    </select>
+
+    <select id="findMemberConflicts" resultType="com.gym.vo.ConflictVO">
+        SELECT 'CLASS' AS type, c.name AS name, c.start_time AS startTime, c.end_time AS endTime
+        FROM class_booking cb
+        JOIN fitness_class c ON c.id = cb.class_id
+        WHERE cb.member_id = #{memberId} AND cb.status = 'CONFIRMED' AND c.status &lt;&gt; 'CANCELLED'
+          AND c.start_time &lt; #{end} AND c.end_time &gt; #{start}
+          <if test="excludeClassId != null"> AND c.id &lt;&gt; #{excludeClassId}</if>
+        UNION ALL
+        SELECT 'COACH' AS type, '私教训练' AS name, pb.start_time AS startTime, pb.end_time AS endTime
+        FROM coach_booking pb
+        WHERE pb.member_id = #{memberId} AND pb.status = 'CONFIRMED'
+          AND pb.start_time &lt; #{end} AND pb.end_time &gt; #{start}
+        ORDER BY startTime ASC
+    </select>
+
+    <select id="findCoachClassConflicts" resultType="com.gym.vo.ConflictVO">
+        SELECT 'CLASS' AS type, c.name AS name, c.start_time AS startTime, c.end_time AS endTime
+        FROM fitness_class c
+        WHERE c.coach_id = #{coachId} AND c.status &lt;&gt; 'CANCELLED'
+          AND c.start_time &lt; #{end} AND c.end_time &gt; #{start}
+          <if test="excludeClassId != null"> AND c.id &lt;&gt; #{excludeClassId}</if>
+        ORDER BY c.start_time ASC
+    </select>
+
+    <select id="findCoachBookingConflicts" resultType="com.gym.vo.ConflictVO">
+        SELECT 'COACH' AS type, '私教预约' AS name, pb.start_time AS startTime, pb.end_time AS endTime
+        FROM coach_booking pb
+        WHERE pb.coach_id = #{coachId} AND pb.status = 'CONFIRMED'
+          AND pb.start_time &lt; #{end} AND pb.end_time &gt; #{start}
+        ORDER BY pb.start_time ASC
+    </select>
+
+    <select id="findVenueClassConflicts" resultType="com.gym.vo.ConflictVO">
+        SELECT 'CLASS' AS type, c.name AS name, c.start_time AS startTime, c.end_time AS endTime
+        FROM fitness_class c
+        WHERE c.venue_id = #{venueId} AND c.status &lt;&gt; 'CANCELLED'
+          AND c.start_time &lt; #{end} AND c.end_time &gt; #{start}
+          <if test="excludeClassId != null"> AND c.id &lt;&gt; #{excludeClassId}</if>
+        ORDER BY c.start_time ASC
+    </select>
+
+    <select id="findCoachSlotConflicts" resultType="com.gym.vo.ConflictVO">
+        SELECT 'SLOT' AS type, COALESCE(NULLIF(s.note, ''), '可约时段') AS name,
+               s.start_time AS startTime, s.end_time AS endTime
+        FROM coach_slot s
+        WHERE s.coach_id = #{coachId}
+          AND s.start_time &lt; #{end} AND s.end_time &gt; #{start}
+        ORDER BY s.start_time ASC
+    </select>
+
+    <select id="findClassBookingById" resultType="com.gym.pojo.ClassBooking">
+        SELECT * FROM class_booking WHERE id = #{id}
+    </select>
+
+    <select id="findClassBookingForUpdate" resultType="com.gym.pojo.ClassBooking">
+        SELECT * FROM class_booking WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <select id="findActiveClassBooking" resultType="com.gym.pojo.ClassBooking">
+        SELECT * FROM class_booking
+        WHERE member_id = #{memberId} AND class_id = #{classId} AND status &lt;&gt; 'CANCELLED'
+        ORDER BY id DESC LIMIT 1
+    </select>
+
+    <insert id="insertClassBooking" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO class_booking (booking_no, class_id, member_id, status, booked_at, created_at)
+        VALUES (#{bookingNo}, #{classId}, #{memberId}, #{status}, NOW(), NOW())
+    </insert>
+
+    <update id="cancelClassBooking">
+        UPDATE class_booking SET status = 'CANCELLED', cancelled_at = NOW()
+        WHERE id = #{id} AND status = 'CONFIRMED'
+    </update>
+
+    <update id="cancelConfirmedClassBookings">
+        UPDATE class_booking SET status = 'CANCELLED', cancelled_at = NOW()
+        WHERE class_id = #{classId} AND status = 'CONFIRMED'
+    </update>
+
+    <delete id="deleteClassBookings">
+        DELETE FROM class_booking WHERE class_id = #{classId}
+    </delete>
+
+    <select id="countNonCancelledClassBookings" resultType="long">
+        SELECT COUNT(*) FROM class_booking WHERE class_id = #{classId} AND status &lt;&gt; 'CANCELLED'
+    </select>
+
+    <select id="countConfirmedClassBookings" resultType="long">
+        SELECT COUNT(*) FROM class_booking WHERE class_id = #{classId} AND status = 'CONFIRMED'
+    </select>
+
+    <select id="findCoachBookingById" resultType="com.gym.pojo.CoachBooking">
+        SELECT * FROM coach_booking WHERE id = #{id}
+    </select>
+
+    <select id="findCoachBookingForUpdate" resultType="com.gym.pojo.CoachBooking">
+        SELECT * FROM coach_booking WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <insert id="insertCoachBooking" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO coach_booking (booking_no, member_id, coach_id, slot_id, start_time, end_time,
+                                   focus, note, status, created_at, updated_at)
+        VALUES (#{bookingNo}, #{memberId}, #{coachId}, #{slotId}, #{startTime}, #{endTime},
+                #{focus}, #{note}, #{status}, NOW(), NOW())
+    </insert>
+
+    <update id="cancelCoachBooking">
+        UPDATE coach_booking SET status = 'CANCELLED', updated_at = NOW()
+        WHERE id = #{id} AND status = 'CONFIRMED'
+    </update>
+
+</mapper>

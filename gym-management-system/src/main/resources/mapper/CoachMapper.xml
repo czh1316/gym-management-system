@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gym.mapper.CoachMapper">
+
+    <sql id="coachSelect">
+        SELECT c.id, c.coach_no AS coachNo, c.username, c.name, c.gender, c.phone, c.email,
+               c.specialty, c.title, c.years_experience AS yearsExperience,
+               c.hourly_rate AS hourlyRate, c.bio, c.status, c.hire_date AS hireDate,
+               c.created_at AS createdAt,
+               ((SELECT COUNT(*) FROM coach_booking pb
+                  WHERE pb.coach_id = c.id AND pb.status = 'CONFIRMED' AND pb.start_time &gt;= NOW())
+                + (SELECT COUNT(*) FROM class_booking cb JOIN fitness_class fc ON fc.id = cb.class_id
+                    WHERE fc.coach_id = c.id AND cb.status = 'CONFIRMED'
+                      AND fc.status &lt;&gt; 'CANCELLED' AND fc.start_time &gt;= NOW())) AS upcomingSessions
+        FROM coach c
+    </sql>
+
+    <sql id="coachWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (c.name LIKE CONCAT('%', #{keyword}, '%')
+                     OR c.coach_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR c.username LIKE CONCAT('%', #{keyword}, '%')
+                     OR c.phone LIKE CONCAT('%', #{keyword}, '%')
+                     OR c.specialty LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null and status != ''">
+                AND c.status = #{status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="findCoaches" resultType="com.gym.vo.CoachVO">
+        <include refid="coachSelect"/>
+        <include refid="coachWhere"/>
+        ORDER BY c.id ASC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countCoaches" resultType="long">
+        SELECT COUNT(*) FROM coach c
+        <include refid="coachWhere"/>
+    </select>
+
+    <select id="findCoachVO" resultType="com.gym.vo.CoachVO">
+        <include refid="coachSelect"/>
+        WHERE c.id = #{id}
+    </select>
+
+    <select id="findById" resultType="com.gym.pojo.Coach">
+        SELECT * FROM coach WHERE id = #{id}
+    </select>
+
+    <select id="findByUsername" resultType="com.gym.pojo.Coach">
+        SELECT * FROM coach WHERE username = #{username} LIMIT 1
+    </select>
+
+    <select id="countByUsername" resultType="long">
+        SELECT COUNT(*) FROM coach WHERE username = #{username}
+        <if test="excludeId != null"> AND id &lt;&gt; #{excludeId}</if>
+    </select>
+
+    <select id="countByPhone" resultType="long">
+        SELECT COUNT(*) FROM coach WHERE phone = #{phone}
+        <if test="excludeId != null"> AND id &lt;&gt; #{excludeId}</if>
+    </select>
+
+    <select id="findOptions" resultType="java.util.LinkedHashMap">
+        SELECT id, name, coach_no AS coachNo, specialty, status
+        FROM coach
+        ORDER BY (status = 'ACTIVE') DESC, id ASC
+    </select>
+
+    <select id="countStudents" resultType="long">
+        SELECT COUNT(*) FROM (
+            SELECT pb.member_id FROM coach_booking pb
+            WHERE pb.coach_id = #{coachId} AND pb.status &lt;&gt; 'CANCELLED'
+            UNION
+            SELECT cb.member_id FROM class_booking cb JOIN fitness_class fc ON fc.id = cb.class_id
+            WHERE fc.coach_id = #{coachId} AND cb.status &lt;&gt; 'CANCELLED'
+        ) x
+    </select>
+
+    <select id="countStudentRelation" resultType="long">
+        SELECT COUNT(*) FROM (
+            SELECT pb.member_id FROM coach_booking pb
+            WHERE pb.coach_id = #{coachId} AND pb.status &lt;&gt; 'CANCELLED'
+            UNION
+            SELECT cb.member_id FROM class_booking cb JOIN fitness_class fc ON fc.id = cb.class_id
+            WHERE fc.coach_id = #{coachId} AND cb.status &lt;&gt; 'CANCELLED'
+        ) x WHERE x.member_id = #{memberId}
+    </select>
+
+    <select id="findStudents" resultType="com.gym.vo.StudentVO">
+        SELECT m.id AS memberId, m.member_no AS memberNo, m.name, m.gender, m.age, m.phone,
+               (SELECT mc.plan_name FROM member_card mc
+                 WHERE mc.member_id = m.id AND mc.status = 'ACTIVE' AND mc.end_date &gt;= CURDATE()
+                   AND (mc.card_type = 'DURATION' OR mc.remaining_sessions &gt; 0)
+                 ORDER BY mc.end_date DESC, mc.id DESC LIMIT 1) AS activeCardName,
+               (SELECT COUNT(*) FROM checkin ck WHERE ck.member_id = m.id) AS checkinCount,
+               (SELECT MAX(ck.checkin_time) FROM checkin ck WHERE ck.member_id = m.id) AS lastCheckinAt,
+               (SELECT COUNT(*) FROM coach_booking pb
+                 WHERE pb.member_id = m.id AND pb.coach_id = #{coachId} AND pb.status &lt;&gt; 'CANCELLED') AS coachSessions,
+               (SELECT COUNT(*) FROM class_booking cb JOIN fitness_class c ON c.id = cb.class_id
+                 WHERE cb.member_id = m.id AND c.coach_id = #{coachId} AND cb.status &lt;&gt; 'CANCELLED') AS classSessions,
+               (SELECT MAX(tr.record_date) FROM training_record tr
+                 WHERE tr.member_id = m.id AND tr.coach_id = #{coachId}) AS lastTrainingAt,
+               ((SELECT COUNT(*) FROM coach_booking pb
+                  WHERE pb.member_id = m.id AND pb.coach_id = #{coachId} AND pb.status &lt;&gt; 'CANCELLED')
+                + (SELECT COUNT(*) FROM class_booking cb JOIN fitness_class c ON c.id = cb.class_id
+                    WHERE cb.member_id = m.id AND c.coach_id = #{coachId} AND cb.status &lt;&gt; 'CANCELLED')) AS totalSessions
+        FROM member m
+        WHERE m.id IN (
+            SELECT pb.member_id FROM coach_booking pb
+            WHERE pb.coach_id = #{coachId} AND pb.status &lt;&gt; 'CANCELLED'
+            UNION
+            SELECT cb.member_id FROM class_booking cb JOIN fitness_class fc ON fc.id = cb.class_id
+            WHERE fc.coach_id = #{coachId} AND cb.status &lt;&gt; 'CANCELLED'
+        )
+        <if test="keyword != null and keyword != ''">
+            AND (m.name LIKE CONCAT('%', #{keyword}, '%')
+                 OR m.member_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR m.phone LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        ORDER BY totalSessions DESC, m.id ASC
+    </select>
+
+    <select id="findMemberCoaches" resultType="com.gym.vo.MemberCoachVO">
+        SELECT c.id, c.coach_no AS coachNo, c.username, c.name, c.gender, c.phone, c.email,
+               c.specialty, c.title, c.years_experience AS yearsExperience,
+               c.hourly_rate AS hourlyRate, c.bio, c.status, c.hire_date AS hireDate,
+               c.created_at AS createdAt,
+               ((SELECT COUNT(*) FROM coach_booking pb
+                  WHERE pb.coach_id = c.id AND pb.status = 'CONFIRMED' AND pb.start_time &gt;= NOW())
+                + (SELECT COUNT(*) FROM class_booking cb JOIN fitness_class fc ON fc.id = cb.class_id
+                    WHERE fc.coach_id = c.id AND cb.status = 'CONFIRMED'
+                      AND fc.status &lt;&gt; 'CANCELLED' AND fc.start_time &gt;= NOW())) AS upcomingSessions,
+               (SELECT COUNT(*) FROM coach_slot cs
+                 WHERE cs.coach_id = c.id AND cs.status = 'AVAILABLE' AND cs.start_time &gt; NOW()) AS availableSlots
+        FROM coach c
+        WHERE c.status = 'ACTIVE'
+        <if test="keyword != null and keyword != ''">
+            AND (c.name LIKE CONCAT('%', #{keyword}, '%')
+                 OR c.specialty LIKE CONCAT('%', #{keyword}, '%')
+                 OR c.title LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="specialty != null and specialty != ''">
+            AND c.specialty LIKE CONCAT('%', #{specialty}, '%')
+        </if>
+        ORDER BY c.id ASC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO coach (coach_no, username, password_hash, name, gender, phone, email, specialty, title,
+                           years_experience, hourly_rate, bio, status, hire_date, created_at, updated_at)
+        VALUES (#{coachNo}, #{username}, #{passwordHash}, #{name}, #{gender}, #{phone}, #{email}, #{specialty},
+                #{title}, #{yearsExperience}, #{hourlyRate}, #{bio}, #{status}, #{hireDate}, NOW(), NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE coach
+        SET name = #{name}, gender = #{gender}, phone = #{phone}, email = #{email}, specialty = #{specialty},
+            title = #{title}, years_experience = #{yearsExperience}, hourly_rate = #{hourlyRate},
+            bio = #{bio}, status = #{status}, hire_date = #{hireDate}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE coach SET status = #{status}, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updatePassword">
+        UPDATE coach SET password_hash = #{passwordHash}, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM coach WHERE id = #{id}
+    </delete>
+
+    <select id="countRelations" resultType="long">
+        SELECT
+            (SELECT COUNT(*) FROM fitness_class WHERE coach_id = #{id})
+          + (SELECT COUNT(*) FROM coach_booking WHERE coach_id = #{id})
+          + (SELECT COUNT(*) FROM training_record WHERE coach_id = #{id})
+    </select>
+
+    <select id="maxCoachSeq" resultType="int">
+        SELECT COALESCE(MAX(CAST(SUBSTRING(coach_no, 2) AS UNSIGNED)), 0)
+        FROM coach WHERE coach_no REGEXP '^C[0-9]+$'
+    </select>
+
+    <select id="maxUsernameSeq" resultType="int">
+        SELECT COALESCE(MAX(CAST(SUBSTRING(username, 6) AS UNSIGNED)), 0)
+        FROM coach WHERE username REGEXP '^coach[0-9]+$'
+    </select>
+
+</mapper>

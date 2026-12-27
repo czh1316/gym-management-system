@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gym.mapper.EquipmentMapper">
+
+    <sql id="equipmentSelect">
+        SELECT e.id, e.equipment_no AS equipmentNo, e.name, e.category, e.venue_id AS venueId,
+               v.name AS venueName, e.brand, e.quantity, e.status,
+               e.purchase_date AS purchaseDate, e.last_maintenance_date AS lastMaintenanceDate,
+               e.next_maintenance_date AS nextMaintenanceDate, e.remark, e.created_at AS createdAt,
+               (SELECT COUNT(*) FROM checkin_equipment ce WHERE ce.equipment_id = e.id) AS usageCount
+        FROM equipment e
+        LEFT JOIN venue v ON v.id = e.venue_id
+    </sql>
+
+    <sql id="equipmentWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (e.name LIKE CONCAT('%', #{keyword}, '%')
+                     OR e.equipment_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR e.brand LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="category != null and category != ''">
+                AND e.category = #{category}
+            </if>
+            <if test="status != null and status != ''">
+                AND e.status = #{status}
+            </if>
+            <if test="venueId != null">
+                AND e.venue_id = #{venueId}
+            </if>
+        </where>
+    </sql>
+
+    <select id="findEquipment" resultType="com.gym.vo.EquipmentVO">
+        <include refid="equipmentSelect"/>
+        <include refid="equipmentWhere"/>
+        ORDER BY e.id ASC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countEquipment" resultType="long">
+        SELECT COUNT(*) FROM equipment e
+        <include refid="equipmentWhere"/>
+    </select>
+
+    <select id="findEquipmentVO" resultType="com.gym.vo.EquipmentVO">
+        <include refid="equipmentSelect"/>
+        WHERE e.id = #{id}
+    </select>
+
+    <select id="findById" resultType="com.gym.pojo.Equipment">
+        SELECT * FROM equipment WHERE id = #{id}
+    </select>
+
+    <select id="findByIds" resultType="com.gym.pojo.Equipment">
+        SELECT * FROM equipment
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="findNormalEquipment" resultType="com.gym.vo.MemberEquipmentVO">
+        SELECT e.id, e.equipment_no AS equipmentNo, e.name, e.category, e.venue_id AS venueId,
+               v.name AS venueName, e.status
+        FROM equipment e
+        LEFT JOIN venue v ON v.id = e.venue_id
+        WHERE e.status = 'NORMAL'
+        <if test="venueId != null"> AND e.venue_id = #{venueId}</if>
+        ORDER BY e.id ASC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO equipment (equipment_no, name, category, venue_id, brand, quantity, status,
+                               purchase_date, last_maintenance_date, next_maintenance_date, remark,
+                               created_at, updated_at)
+        VALUES (#{equipmentNo}, #{name}, #{category}, #{venueId}, #{brand}, #{quantity}, #{status},
+                #{purchaseDate}, #{lastMaintenanceDate}, #{nextMaintenanceDate}, #{remark}, NOW(), NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE equipment
+        SET name = #{name}, category = #{category}, venue_id = #{venueId}, brand = #{brand},
+            quantity = #{quantity}, status = #{status}, purchase_date = #{purchaseDate},
+            last_maintenance_date = #{lastMaintenanceDate}, next_maintenance_date = #{nextMaintenanceDate},
+            remark = #{remark}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE equipment SET status = #{status}, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM equipment WHERE id = #{id}
+    </delete>
+
+    <select id="countUsage" resultType="long">
+        SELECT COUNT(*) FROM checkin_equipment WHERE equipment_id = #{id}
+    </select>
+
+    <select id="maxSeq" resultType="int">
+        SELECT COALESCE(MAX(CAST(SUBSTRING(equipment_no, 3) AS UNSIGNED)), 0)
+        FROM equipment WHERE equipment_no REGEXP '^EQ[0-9]+$'
+    </select>
+
+</mapper>

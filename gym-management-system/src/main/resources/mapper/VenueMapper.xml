@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gym.mapper.VenueMapper">
+
+    <sql id="venueSelect">
+        SELECT v.id, v.name, v.type, v.location, v.capacity, v.status,
+               v.open_time AS openTime, v.close_time AS closeTime, v.description,
+               v.created_at AS createdAt,
+               (SELECT COUNT(*) FROM fitness_class fc
+                 WHERE fc.venue_id = v.id AND fc.status &lt;&gt; 'CANCELLED' AND fc.start_time &gt; NOW()) AS upcomingClasses,
+               (SELECT COUNT(*) FROM equipment e WHERE e.venue_id = v.id) AS equipmentCount
+        FROM venue v
+    </sql>
+
+    <sql id="venueWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (v.name LIKE CONCAT('%', #{keyword}, '%')
+                     OR v.type LIKE CONCAT('%', #{keyword}, '%')
+                     OR v.location LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null and status != ''">
+                AND v.status = #{status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="findVenues" resultType="com.gym.vo.VenueVO">
+        <include refid="venueSelect"/>
+        <include refid="venueWhere"/>
+        ORDER BY v.id ASC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countVenues" resultType="long">
+        SELECT COUNT(*) FROM venue v
+        <include refid="venueWhere"/>
+    </select>
+
+    <select id="findVenueVO" resultType="com.gym.vo.VenueVO">
+        <include refid="venueSelect"/>
+        WHERE v.id = #{id}
+    </select>
+
+    <select id="findById" resultType="com.gym.pojo.Venue">
+        SELECT * FROM venue WHERE id = #{id}
+    </select>
+
+    <select id="findOptions" resultType="java.util.LinkedHashMap">
+        SELECT id, name, type, status FROM venue ORDER BY id ASC
+    </select>
+
+    <select id="findActiveVenues" resultType="com.gym.vo.MemberVenueVO">
+        SELECT id, name, type, location, capacity, status,
+               open_time AS openTime, close_time AS closeTime
+        FROM venue WHERE status = 'ACTIVE'
+        ORDER BY id ASC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO venue (name, type, location, capacity, status, open_time, close_time, description,
+                           created_at, updated_at)
+        VALUES (#{name}, #{type}, #{location}, #{capacity}, #{status}, #{openTime}, #{closeTime},
+                #{description}, NOW(), NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE venue
+        SET name = #{name}, type = #{type}, location = #{location}, capacity = #{capacity},
+            status = #{status}, open_time = #{openTime}, close_time = #{closeTime},
+            description = #{description}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM venue WHERE id = #{id}
+    </delete>
+
+    <select id="countClassesByVenue" resultType="long">
+        SELECT COUNT(*) FROM fitness_class WHERE venue_id = #{id}
+    </select>
+
+    <select id="countEquipmentByVenue" resultType="long">
+        SELECT COUNT(*) FROM equipment WHERE venue_id = #{id}
+    </select>
+
+    <select id="countFutureNonCancelledByVenue" resultType="long">
+        SELECT COUNT(*) FROM fitness_class
+        WHERE venue_id = #{id} AND status &lt;&gt; 'CANCELLED' AND start_time &gt; NOW()
+    </select>
+
+</mapper>

@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gym.mapper.CardMapper">
+
+    <resultMap id="planVOMap" type="com.gym.vo.PlanVO" autoMapping="true">
+        <result property="benefits" column="benefits" typeHandler="com.gym.common.StringListTypeHandler"/>
+    </resultMap>
+
+    <sql id="planSelect">
+        SELECT p.id, p.name, p.card_type AS cardType, p.price, p.duration_days AS durationDays,
+               p.total_sessions AS totalSessions, p.description, p.benefits, p.color, p.tag,
+               p.recommended AS recommended, p.status, p.sort_order AS sortOrder, p.created_at AS createdAt,
+               (SELECT COUNT(*) FROM member_card mc WHERE mc.plan_id = p.id) AS issuedCount
+        FROM membership_plan p
+    </sql>
+
+    <select id="findPlans" resultMap="planVOMap">
+        <include refid="planSelect"/>
+        ORDER BY p.sort_order ASC, p.id ASC
+    </select>
+
+    <select id="findActivePlans" resultMap="planVOMap">
+        <include refid="planSelect"/>
+        WHERE p.status = 'ACTIVE'
+        ORDER BY p.sort_order ASC, p.id ASC
+    </select>
+
+    <select id="findPlanVO" resultMap="planVOMap">
+        <include refid="planSelect"/>
+        WHERE p.id = #{id}
+    </select>
+
+    <select id="findPlanById" resultType="com.gym.pojo.MembershipPlan">
+        SELECT * FROM membership_plan WHERE id = #{id}
+    </select>
+
+    <insert id="insertPlan" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO membership_plan (name, card_type, price, duration_days, total_sessions, description, benefits,
+                                     color, tag, recommended, status, sort_order, created_at, updated_at)
+        VALUES (#{name}, #{cardType}, #{price}, #{durationDays}, #{totalSessions}, #{description}, #{benefits},
+                #{color}, #{tag}, #{recommended}, #{status}, #{sortOrder}, NOW(), NOW())
+    </insert>
+
+    <update id="updatePlan">
+        UPDATE membership_plan
+        SET name = #{name}, card_type = #{cardType}, price = #{price}, duration_days = #{durationDays},
+            total_sessions = #{totalSessions}, description = #{description}, benefits = #{benefits},
+            color = #{color}, tag = #{tag}, recommended = #{recommended}, status = #{status},
+            sort_order = #{sortOrder}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deletePlan">
+        DELETE FROM membership_plan WHERE id = #{id}
+    </delete>
+
+    <select id="countCardsByPlan" resultType="long">
+        SELECT COUNT(*) FROM member_card WHERE plan_id = #{planId}
+    </select>
+
+    <update id="refreshExpiredCards">
+        UPDATE member_card
+        SET status = 'EXPIRED', updated_at = NOW()
+        WHERE status IN ('ACTIVE', 'FROZEN') AND end_date &lt; CURDATE()
+    </update>
+
+    <update id="refreshExhaustedCards">
+        UPDATE member_card
+        SET status = 'EXHAUSTED', updated_at = NOW()
+        WHERE status = 'ACTIVE' AND card_type = 'SESSION' AND remaining_sessions &lt;= 0
+          AND end_date &gt;= CURDATE()
+    </update>
+
+    <select id="countValidActiveCards" resultType="long">
+        SELECT COUNT(*) FROM member_card
+        WHERE member_id = #{memberId} AND status = 'ACTIVE' AND end_date &gt;= CURDATE()
+          AND (card_type = 'DURATION' OR remaining_sessions &gt; 0)
+    </select>
+
+    <sql id="cardSelect">
+        SELECT mc.id, mc.card_no AS cardNo, mc.member_id AS memberId, m.name AS memberName,
+               m.member_no AS memberNo, mc.plan_id AS planId, mc.plan_name AS planName,
+               mc.card_type AS cardType, mc.start_date AS startDate, mc.end_date AS endDate,
+               mc.total_sessions AS totalSessions, mc.remaining_sessions AS remainingSessions,
+               CASE WHEN mc.total_sessions IS NOT NULL
+                    THEN mc.total_sessions - COALESCE(mc.remaining_sessions, 0) ELSE NULL END AS usedSessions,
+               mc.status, mc.paid_amount AS paidAmount, mc.source_order_no AS sourceOrderNo,
+               mc.created_at AS createdAt
+        FROM member_card mc
+        JOIN member m ON m.id = mc.member_id
+    </sql>
+
+    <select id="findActiveCard" resultType="com.gym.vo.MemberCardVO">
+        <include refid="cardSelect"/>
+        WHERE mc.member_id = #{memberId} AND mc.status = 'ACTIVE' AND mc.end_date &gt;= CURDATE()
+          AND (mc.card_type = 'DURATION' OR mc.remaining_sessions &gt; 0)
+        ORDER BY mc.end_date DESC, mc.id DESC
+        LIMIT 1
+    </select>
+
+    <sql id="cardWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (mc.card_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR m.name LIKE CONCAT('%', #{keyword}, '%')
+                     OR m.member_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR mc.plan_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null and status != ''">
+                AND mc.status = #{status}
+            </if>
+            <if test="memberId != null">
+                AND mc.member_id = #{memberId}
+            </if>
+        </where>
+    </sql>
+
+    <select id="findCards" resultType="com.gym.vo.MemberCardVO">
+        <include refid="cardSelect"/>
+        <include refid="cardWhere"/>
+        ORDER BY FIELD(mc.status, 'ACTIVE', 'FROZEN', 'EXPIRED', 'EXHAUSTED', 'REFUNDED'),
+                 mc.end_date DESC, mc.id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countCards" resultType="long">
+        SELECT COUNT(*) FROM member_card mc JOIN member m ON m.id = mc.member_id
+        <include refid="cardWhere"/>
+    </select>
+
+    <select id="findCardsByMember" resultType="com.gym.vo.MemberCardVO">
+        <include refid="cardSelect"/>
+        WHERE mc.member_id = #{memberId}
+        ORDER BY FIELD(mc.status, 'ACTIVE', 'FROZEN', 'EXPIRED', 'EXHAUSTED', 'REFUNDED'),
+                 mc.end_date DESC, mc.id DESC
+    </select>
+
+    <select id="findCardById" resultType="com.gym.pojo.MemberCard">
+        SELECT * FROM member_card WHERE id = #{id}
+    </select>
+
+    <select id="findCardByIdForUpdate" resultType="com.gym.pojo.MemberCard">
+        SELECT * FROM member_card WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <select id="findCardVO" resultType="com.gym.vo.MemberCardVO">
+        <include refid="cardSelect"/>
+        WHERE mc.id = #{id}
+    </select>
+
+    <insert id="insertCard" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO member_card (card_no, member_id, plan_id, plan_name, card_type, start_date, end_date,
+                                 total_sessions, remaining_sessions, status, paid_amount, source_order_no,
+                                 created_at, updated_at)
+        VALUES (#{cardNo}, #{memberId}, #{planId}, #{planName}, #{cardType}, #{startDate}, #{endDate},
+                #{totalSessions}, #{remainingSessions}, #{status}, #{paidAmount}, #{sourceOrderNo}, NOW(), NOW())
+    </insert>
+
+    <update id="updateCardStatus">
+        UPDATE member_card SET status = #{status}, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updateCardStatusByOrder">
+        UPDATE member_card SET status = #{status}, updated_at = NOW() WHERE source_order_no = #{orderNo}
+    </update>
+
+</mapper>

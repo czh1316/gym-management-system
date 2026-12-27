@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gym.mapper.StatsMapper">
+
+    <select id="dashboardStats" resultType="java.util.LinkedHashMap">
+        SELECT
+            (SELECT COUNT(*) FROM member) AS totalMembers,
+            (SELECT COUNT(*) FROM member WHERE status = 'ACTIVE') AS activeMembers,
+            (SELECT COUNT(*) FROM member
+              WHERE joined_at &gt;= DATE_FORMAT(CURDATE(), '%Y-%m-01')) AS newMembersThisMonth,
+            (SELECT COUNT(*) FROM coach) AS totalCoaches,
+            (SELECT COUNT(*) FROM coach WHERE status = 'ACTIVE') AS activeCoaches,
+            (SELECT COUNT(*) FROM checkin WHERE DATE(checkin_time) = CURDATE()) AS todayCheckins,
+            (SELECT COALESCE(SUM(amount), 0) FROM payment_order
+              WHERE status = 'PAID' AND paid_at &gt;= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND paid_at &lt; DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)) AS monthRevenue,
+            (SELECT COALESCE(SUM(amount), 0) FROM payment_order
+              WHERE status = 'PAID'
+                AND paid_at &gt;= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH), '%Y-%m-01')
+                AND paid_at &lt; DATE_FORMAT(CURDATE(), '%Y-%m-01')) AS lastMonthRevenue,
+            (SELECT COALESCE(SUM(amount), 0) FROM expense_record
+              WHERE expense_date &gt;= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND expense_date &lt; DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)) AS monthExpense,
+            ((SELECT COUNT(*) FROM class_booking
+               WHERE created_at &gt;= DATE_FORMAT(CURDATE(), '%Y-%m-01') AND status &lt;&gt; 'CANCELLED')
+             + (SELECT COUNT(*) FROM coach_booking
+               WHERE created_at &gt;= DATE_FORMAT(CURDATE(), '%Y-%m-01') AND status &lt;&gt; 'CANCELLED')) AS monthBookings,
+            (SELECT COUNT(*) FROM payment_order WHERE status = 'PENDING') AS pendingPayments,
+            (SELECT COALESCE(SUM(amount), 0) FROM payment_order WHERE status = 'PENDING') AS pendingPaymentAmount,
+            (SELECT COUNT(*) FROM member_card
+              WHERE status = 'ACTIVE' AND end_date &gt;= CURDATE()
+                AND (card_type = 'DURATION' OR remaining_sessions &gt; 0)) AS activeCards,
+            (SELECT COUNT(*) FROM equipment) AS equipmentTotal,
+            (SELECT COUNT(*) FROM equipment WHERE status = 'NORMAL') AS equipmentNormal
+    </select>
+
+    <select id="rangeStats" resultType="java.util.LinkedHashMap">
+        SELECT
+            (SELECT COUNT(*) FROM member WHERE joined_at &gt;= #{startDate} AND joined_at &lt;= #{endDate}) AS newMembers,
+            (SELECT COUNT(*) FROM checkin
+              WHERE checkin_time &gt;= #{startTs} AND checkin_time &lt; #{endTs}) AS totalCheckins,
+            (SELECT COUNT(DISTINCT member_id) FROM checkin
+              WHERE checkin_time &gt;= #{startTs} AND checkin_time &lt; #{endTs}) AS uniqueAttendees,
+            (SELECT COALESCE(ROUND(AVG(duration_minutes), 1), 0) FROM checkin
+              WHERE checkin_time &gt;= #{startTs} AND checkin_time &lt; #{endTs}) AS avgDuration,
+            (SELECT COUNT(*) FROM class_booking cb JOIN fitness_class c ON c.id = cb.class_id
+              WHERE c.start_time &gt;= #{startTs} AND c.start_time &lt; #{endTs}
+                AND cb.status &lt;&gt; 'CANCELLED' AND c.status &lt;&gt; 'CANCELLED') AS classBookings,
+            (SELECT COUNT(*) FROM coach_booking
+              WHERE start_time &gt;= #{startTs} AND start_time &lt; #{endTs}
+                AND status &lt;&gt; 'CANCELLED') AS coachBookings,
+            (SELECT COALESCE(SUM(amount), 0) FROM payment_order
+              WHERE status = 'PAID' AND paid_at &gt;= #{startTs} AND paid_at &lt; #{endTs}) AS income,
+            (SELECT COALESCE(SUM(amount), 0) FROM expense_record
+              WHERE expense_date &gt;= #{startDate} AND expense_date &lt;= #{endDate}) AS expense
+    </select>
+
+    <select id="paidIncomeByMonth" resultType="java.util.LinkedHashMap">
+        SELECT DATE_FORMAT(paid_at, '%Y-%m') AS month, SUM(amount) AS income
+        FROM payment_order
+        WHERE status = 'PAID' AND paid_at &gt;= #{fromTs}
+        GROUP BY DATE_FORMAT(paid_at, '%Y-%m')
+    </select>
+
+    <select id="expenseByMonth" resultType="java.util.LinkedHashMap">
+        SELECT DATE_FORMAT(expense_date, '%Y-%m') AS month, SUM(amount) AS expense
+        FROM expense_record
+        WHERE expense_date &gt;= #{fromDate}
+        GROUP BY DATE_FORMAT(expense_date, '%Y-%m')
+    </select>
+
+    <select id="dailyAttendance" resultType="java.util.LinkedHashMap">
+        SELECT DATE_FORMAT(checkin_time, '%Y-%m-%d') AS date, COUNT(*) AS checkins,
+               COUNT(DISTINCT member_id) AS uniqueMembers
+        FROM checkin
+        WHERE checkin_time &gt;= #{startTs} AND checkin_time &lt; #{endTs}
+        GROUP BY DATE_FORMAT(checkin_time, '%Y-%m-%d')
+        ORDER BY date ASC
+    </select>
+
+    <select id="popularClasses" resultType="java.util.LinkedHashMap">
+        SELECT c.id, c.name, c.category, co.name AS coachName,
+               CAST(SUM(CASE WHEN cb.status IN ('CONFIRMED', 'ATTENDED') THEN 1 ELSE 0 END) AS SIGNED) AS bookings,
+               c.capacity,
+               CAST(ROUND(SUM(CASE WHEN cb.status IN ('CONFIRMED', 'ATTENDED') THEN 1 ELSE 0 END) * 100.0 / c.capacity, 1) AS DECIMAL(10, 1)) AS fillRate
+        FROM fitness_class c
+        JOIN coach co ON co.id = c.coach_id
+        LEFT JOIN class_booking cb ON cb.class_id = c.id
+        WHERE c.status &lt;&gt; 'CANCELLED'
+        GROUP BY c.id, c.name, c.category, co.name, c.capacity, c.start_time
+        HAVING bookings &gt; 0
+        ORDER BY bookings DESC, c.start_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="popularEquipment" resultType="java.util.LinkedHashMap">
+        SELECT e.id, e.name, e.category,
+               CAST(COUNT(ce.id) AS SIGNED) AS usageCount,
+               CAST(ROUND(COALESCE(SUM(ck.duration_minutes), 0) / 60, 1) AS DECIMAL(10, 1)) AS usageHours
+        FROM equipment e
+        LEFT JOIN checkin_equipment ce ON ce.equipment_id = e.id
+        LEFT JOIN checkin ck ON ck.id = ce.checkin_id
+        GROUP BY e.id, e.name, e.category
+        ORDER BY usageCount DESC, e.id ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="cardSales" resultType="java.util.LinkedHashMap">
+        SELECT p.name AS name, CAST(COUNT(mc.id) AS SIGNED) AS value,
+               COALESCE(SUM(mc.paid_amount), 0) AS amount
+        FROM membership_plan p
+        LEFT JOIN member_card mc ON mc.plan_id = p.id AND mc.status &lt;&gt; 'REFUNDED'
+        GROUP BY p.id, p.name, p.sort_order
+        ORDER BY value DESC, p.sort_order ASC, p.id ASC
+    </select>
+
+    <select id="newMembersByMonth" resultType="java.util.LinkedHashMap">
+        SELECT DATE_FORMAT(joined_at, '%Y-%m') AS month, COUNT(*) AS count
+        FROM member
+        WHERE joined_at &gt;= #{fromDate}
+        GROUP BY DATE_FORMAT(joined_at, '%Y-%m')
+    </select>
+
+    <select id="countMembersBefore" resultType="long">
+        SELECT COUNT(*) FROM member WHERE joined_at &lt; #{date}
+    </select>
+
+    <select id="weekdayDistribution" resultType="java.util.LinkedHashMap">
+        SELECT WEEKDAY(checkin_time) AS weekday, COUNT(*) AS count
+        FROM checkin
+        WHERE checkin_time &gt;= #{startTs} AND checkin_time &lt; #{endTs}
+        GROUP BY WEEKDAY(checkin_time)
+    </select>
+
+    <select id="coachStats" resultType="java.util.LinkedHashMap">
+        SELECT
+            ((SELECT COUNT(*) FROM class_booking cb JOIN fitness_class c ON c.id = cb.class_id
+               WHERE c.coach_id = #{coachId} AND c.status &lt;&gt; 'CANCELLED' AND cb.status &lt;&gt; 'CANCELLED'
+                 AND DATE(c.start_time) = CURDATE())
+             + (SELECT COUNT(*) FROM coach_booking pb
+                 WHERE pb.coach_id = #{coachId} AND pb.status &lt;&gt; 'CANCELLED'
+                   AND DATE(pb.start_time) = CURDATE())) AS todaySessions,
+            ((SELECT COUNT(*) FROM class_booking cb JOIN fitness_class c ON c.id = cb.class_id
+               WHERE c.coach_id = #{coachId} AND c.status &lt;&gt; 'CANCELLED' AND cb.status = 'CONFIRMED'
+                 AND c.start_time &gt;= NOW())
+             + (SELECT COUNT(*) FROM coach_booking pb
+                 WHERE pb.coach_id = #{coachId} AND pb.status = 'CONFIRMED'
+                   AND pb.start_time &gt;= NOW())) AS upcomingSessions,
+            ((SELECT COUNT(*) FROM class_booking cb JOIN fitness_class c ON c.id = cb.class_id
+               WHERE c.coach_id = #{coachId} AND c.status &lt;&gt; 'CANCELLED' AND cb.status &lt;&gt; 'CANCELLED'
+                 AND c.start_time &gt;= #{monthStart} AND c.start_time &lt; #{monthEnd})
+             + (SELECT COUNT(*) FROM coach_booking pb
+                 WHERE pb.coach_id = #{coachId} AND pb.status &lt;&gt; 'CANCELLED'
+                   AND pb.start_time &gt;= #{monthStart} AND pb.start_time &lt; #{monthEnd})) AS monthSessions,
+            ((SELECT COUNT(*) FROM class_booking cb JOIN fitness_class c ON c.id = cb.class_id
+               WHERE c.coach_id = #{coachId} AND cb.status = 'ATTENDED'
+                 AND c.start_time &gt;= #{monthStart} AND c.start_time &lt; #{monthEnd})
+             + (SELECT COUNT(*) FROM coach_booking pb
+                 WHERE pb.coach_id = #{coachId} AND pb.status = 'COMPLETED'
+                   AND pb.start_time &gt;= #{monthStart} AND pb.start_time &lt; #{monthEnd})) AS monthCompleted,
+            (SELECT COUNT(*) FROM checkin ck
+              WHERE ck.checkin_time &gt;= #{monthStart} AND ck.checkin_time &lt; #{monthEnd}
+                AND ck.member_id IN (
+                    SELECT pb.member_id FROM coach_booking pb
+                    WHERE pb.coach_id = #{coachId} AND pb.status &lt;&gt; 'CANCELLED'
+                    UNION
+                    SELECT cb.member_id FROM class_booking cb JOIN fitness_class c ON c.id = cb.class_id
+                    WHERE c.coach_id = #{coachId} AND cb.status &lt;&gt; 'CANCELLED'
+                )) AS monthStudentCheckins
+    </select>
+
+    <select id="coachWeeklySessions" resultType="java.util.LinkedHashMap">
+        SELECT DATE_FORMAT(t.start_time, '%Y-%m-%d') AS date, COUNT(*) AS count
+        FROM (
+            SELECT c.start_time AS start_time
+            FROM class_booking cb JOIN fitness_class c ON c.id = cb.class_id
+            WHERE c.coach_id = #{coachId} AND c.status &lt;&gt; 'CANCELLED' AND cb.status &lt;&gt; 'CANCELLED'
+              AND c.start_time &gt;= #{startTs} AND c.start_time &lt; #{endTs}
+            UNION ALL
+            SELECT pb.start_time
+            FROM coach_booking pb
+            WHERE pb.coach_id = #{coachId} AND pb.status &lt;&gt; 'CANCELLED'
+              AND pb.start_time &gt;= #{startTs} AND pb.start_time &lt; #{endTs}
+        ) t
+        GROUP BY DATE_FORMAT(t.start_time, '%Y-%m-%d')
+    </select>
+
+    <select id="coachStudentActivity" resultType="java.util.LinkedHashMap">
+        SELECT m.id AS memberId, m.name AS name,
+               (SELECT COUNT(*) FROM checkin ck WHERE ck.member_id = m.id) AS checkins,
+               ((SELECT COUNT(*) FROM coach_booking pb
+                  WHERE pb.member_id = m.id AND pb.coach_id = #{coachId} AND pb.status &lt;&gt; 'CANCELLED')
+                + (SELECT COUNT(*) FROM class_booking cb JOIN fitness_class c ON c.id = cb.class_id
+                    WHERE cb.member_id = m.id AND c.coach_id = #{coachId} AND cb.status &lt;&gt; 'CANCELLED')) AS sessions
+        FROM member m
+        WHERE m.id IN (
+            SELECT pb.member_id FROM coach_booking pb
+            WHERE pb.coach_id = #{coachId} AND pb.status &lt;&gt; 'CANCELLED'
+            UNION
+            SELECT cb.member_id FROM class_booking cb JOIN fitness_class c ON c.id = cb.class_id
+            WHERE c.coach_id = #{coachId} AND cb.status &lt;&gt; 'CANCELLED'
+        )
+        ORDER BY checkins DESC, sessions DESC, m.id ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="memberAttendance" resultType="java.util.LinkedHashMap">
+        SELECT DATE_FORMAT(checkin_time, '%Y-%m-%d') AS date, COUNT(*) AS checkins,
+               COALESCE(SUM(duration_minutes), 0) AS minutes
+        FROM checkin
+        WHERE member_id = #{memberId} AND checkin_time &gt;= #{startTs} AND checkin_time &lt; #{endTs}
+        GROUP BY DATE_FORMAT(checkin_time, '%Y-%m-%d')
+        ORDER BY date ASC
+    </select>
+
+</mapper>

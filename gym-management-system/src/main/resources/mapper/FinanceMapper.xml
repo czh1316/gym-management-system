@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gym.mapper.FinanceMapper">
+
+    <sql id="expenseSelect">
+        SELECT id, category, amount, expense_date AS expenseDate, description,
+               created_by AS createdBy, created_at AS createdAt
+        FROM expense_record
+    </sql>
+
+    <sql id="expenseWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (description LIKE CONCAT('%', #{keyword}, '%')
+                     OR created_by LIKE CONCAT('%', #{keyword}, '%')
+                     OR category LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="category != null and category != ''">
+                AND category = #{category}
+            </if>
+            <if test="month != null and month != ''">
+                AND DATE_FORMAT(expense_date, '%Y-%m') = #{month}
+            </if>
+        </where>
+    </sql>
+
+    <select id="findExpenses" resultType="com.gym.vo.ExpenseVO">
+        <include refid="expenseSelect"/>
+        <include refid="expenseWhere"/>
+        ORDER BY expense_date DESC, id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countExpenses" resultType="long">
+        SELECT COUNT(*) FROM expense_record
+        <include refid="expenseWhere"/>
+    </select>
+
+    <select id="findExpenseVO" resultType="com.gym.vo.ExpenseVO">
+        <include refid="expenseSelect"/>
+        WHERE id = #{id}
+    </select>
+
+    <select id="findById" resultType="com.gym.pojo.ExpenseRecord">
+        SELECT * FROM expense_record WHERE id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO expense_record (category, amount, expense_date, description, created_by, created_at)
+        VALUES (#{category}, #{amount}, #{expenseDate}, #{description}, #{createdBy}, NOW())
+    </insert>
+
+    <delete id="deleteById">
+        DELETE FROM expense_record WHERE id = #{id}
+    </delete>
+
+    <select id="monthSummary" resultType="java.util.LinkedHashMap">
+        SELECT
+            (SELECT COALESCE(SUM(amount), 0) FROM payment_order
+              WHERE status = 'PAID' AND paid_at &gt;= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND paid_at &lt; DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)) AS income,
+            (SELECT COUNT(*) FROM payment_order
+              WHERE status = 'PAID' AND paid_at &gt;= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND paid_at &lt; DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)) AS incomeCount,
+            (SELECT COALESCE(SUM(amount), 0) FROM expense_record
+              WHERE expense_date &gt;= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND expense_date &lt; DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)) AS expense,
+            (SELECT COUNT(*) FROM expense_record
+              WHERE expense_date &gt;= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND expense_date &lt; DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)) AS expenseCount
+    </select>
+
+    <select id="expenseByCategory" resultType="java.util.LinkedHashMap">
+        SELECT category AS name, SUM(amount) AS amount
+        FROM expense_record
+        WHERE DATE_FORMAT(expense_date, '%Y-%m') = #{month}
+        GROUP BY category
+        ORDER BY amount DESC
+    </select>
+
+</mapper>

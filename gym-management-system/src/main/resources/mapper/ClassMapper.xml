@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gym.mapper.ClassMapper">
+
+    <sql id="classColumns">
+        c.id, c.class_no AS classNo, c.name, c.category, c.coach_id AS coachId, co.name AS coachName,
+        c.venue_id AS venueId, v.name AS venueName, c.start_time AS startTime, c.end_time AS endTime,
+        c.capacity, c.booked_count AS bookedCount, GREATEST(c.capacity - c.booked_count, 0) AS availableSeats,
+        c.calories, c.difficulty, c.description,
+        CASE WHEN c.status = 'CANCELLED' THEN 'CANCELLED'
+             WHEN c.end_time &lt; NOW() THEN 'FINISHED'
+             WHEN c.booked_count &gt;= c.capacity THEN 'FULL'
+             ELSE 'OPEN' END AS status,
+        c.created_at AS createdAt
+    </sql>
+
+    <sql id="classFrom">
+        FROM fitness_class c
+        JOIN coach co ON co.id = c.coach_id
+        JOIN venue v ON v.id = c.venue_id
+    </sql>
+
+    <sql id="classWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (c.name LIKE CONCAT('%', #{keyword}, '%')
+                     OR c.class_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR co.name LIKE CONCAT('%', #{keyword}, '%')
+                     OR c.category LIKE CONCAT('%', #{keyword}, '%')
+                     OR v.name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="scope == 'upcoming'">
+                AND c.status &lt;&gt; 'CANCELLED' AND c.start_time &gt;= NOW()
+            </if>
+            <if test="scope == 'history'">
+                AND (c.end_time &lt; NOW() OR c.status = 'CANCELLED')
+            </if>
+        </where>
+    </sql>
+
+    <select id="findClasses" resultType="com.gym.vo.ClassVO">
+        SELECT <include refid="classColumns"/>
+        <include refid="classFrom"/>
+        <include refid="classWhere"/>
+        <choose>
+            <when test="orderAsc != null and orderAsc">ORDER BY c.start_time ASC, c.id ASC</when>
+            <otherwise>ORDER BY c.start_time DESC, c.id DESC</otherwise>
+        </choose>
+        <if test="limit != null">LIMIT #{limit}</if>
+        <if test="limit == null and pageSize != null">LIMIT #{offset}, #{pageSize}</if>
+    </select>
+
+    <select id="countClasses" resultType="long">
+        SELECT COUNT(*)
+        <include refid="classFrom"/>
+        <include refid="classWhere"/>
+    </select>
+
+    <select id="findClassVO" resultType="com.gym.vo.ClassVO">
+        SELECT <include refid="classColumns"/>
+        <include refid="classFrom"/>
+        WHERE c.id = #{id}
+    </select>
+
+    <select id="findById" resultType="com.gym.pojo.FitnessClass">
+        SELECT * FROM fitness_class WHERE id = #{id}
+    </select>
+
+    <select id="findByIdForUpdate" resultType="com.gym.pojo.FitnessClass">
+        SELECT * FROM fitness_class WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <sql id="memberClassWhere">
+        WHERE c.status = 'OPEN' AND c.start_time &gt; NOW()
+        <if test="keyword != null and keyword != ''">
+            AND (c.name LIKE CONCAT('%', #{keyword}, '%')
+                 OR c.category LIKE CONCAT('%', #{keyword}, '%')
+                 OR co.name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="category != null and category != ''">
+            AND c.category = #{category}
+        </if>
+    </sql>
+
+    <select id="findMemberClasses" resultType="com.gym.vo.MemberClassVO">
+        SELECT <include refid="classColumns"/>,
+               EXISTS(SELECT 1 FROM class_booking mb
+                      WHERE mb.class_id = c.id AND mb.member_id = #{memberId}
+                        AND mb.status &lt;&gt; 'CANCELLED') AS booked,
+               (SELECT mb.id FROM class_booking mb
+                WHERE mb.class_id = c.id AND mb.member_id = #{memberId}
+                  AND mb.status &lt;&gt; 'CANCELLED'
+                ORDER BY mb.id DESC LIMIT 1) AS myBookingId,
+               (EXISTS(SELECT 1 FROM class_booking xb JOIN fitness_class xc ON xc.id = xb.class_id
+                       WHERE xb.member_id = #{memberId} AND xb.status = 'CONFIRMED'
+                         AND xb.class_id &lt;&gt; c.id AND xc.status &lt;&gt; 'CANCELLED'
+                         AND xc.start_time &lt; c.end_time AND xc.end_time &gt; c.start_time)
+                OR EXISTS(SELECT 1 FROM coach_booking xp
+                          WHERE xp.member_id = #{memberId} AND xp.status = 'CONFIRMED'
+                            AND xp.start_time &lt; c.end_time AND xp.end_time &gt; c.start_time)) AS conflict
+        <include refid="classFrom"/>
+        <include refid="memberClassWhere"/>
+        ORDER BY c.start_time ASC, c.id ASC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countMemberClasses" resultType="long">
+        SELECT COUNT(*)
+        <include refid="classFrom"/>
+        <include refid="memberClassWhere"/>
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO fitness_class (class_no, name, category, coach_id, venue_id, start_time, end_time,
+                                   capacity, booked_count, calories, difficulty, description, status,
+                                   created_at, updated_at)
+        VALUES (#{classNo}, #{name}, #{category}, #{coachId}, #{venueId}, #{startTime}, #{endTime},
+                #{capacity}, #{bookedCount}, #{calories}, #{difficulty}, #{description}, #{status}, NOW(), NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE fitness_class
+        SET name = #{name}, category = #{category}, coach_id = #{coachId}, venue_id = #{venueId},
+            start_time = #{startTime}, end_time = #{endTime}, capacity = #{capacity}, calories = #{calories},
+            difficulty = #{difficulty}, description = #{description}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="cancelClass">
+        UPDATE fitness_class SET status = 'CANCELLED', booked_count = 0, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updateBookedCount">
+        UPDATE fitness_class SET booked_count = #{bookedCount}, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM fitness_class WHERE id = #{id}
+    </delete>
+
+    <select id="countFutureNonCancelledByVenue" resultType="long">
+        SELECT COUNT(*) FROM fitness_class
+        WHERE venue_id = #{venueId} AND status &lt;&gt; 'CANCELLED' AND start_time &gt; NOW()
+    </select>
+
+    <select id="maxClassSeq" resultType="int">
+        SELECT COALESCE(MAX(CAST(SUBSTRING(class_no, 4) AS UNSIGNED)), 0)
+        FROM fitness_class WHERE class_no REGEXP '^CLS[0-9]+$'
+    </select>
+
+</mapper>

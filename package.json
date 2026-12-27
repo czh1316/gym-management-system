@@ -1,0 +1,15 @@
+{
+  "name": "yue-fitness-workspace",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "跃动健身 · 智能健身俱乐部管理系统（QA 脚本与工作区工具）",
+  "scripts": {
+    "smoke": "node scripts/smoke-api.mjs",
+    "e2e": "node scripts/e2e-browser.mjs",
+    "screenshots": "node scripts/capture-screenshots.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

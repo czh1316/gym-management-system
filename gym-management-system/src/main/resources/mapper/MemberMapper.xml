@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gym.mapper.MemberMapper">
+
+    <sql id="memberSelect">
+        SELECT m.id, m.member_no AS memberNo, m.name, m.gender, m.age,
+               m.height_cm AS heightCm, m.weight_kg AS weightKg,
+               m.phone, m.email, m.status, m.joined_at AS joinedAt,
+               m.emergency_contact AS emergencyContact, m.notes,
+               ac.plan_name AS activeCardName, ac.end_date AS cardExpireDate,
+               ac.remaining_sessions AS remainingSessions,
+               (SELECT COUNT(*) FROM checkin ck WHERE ck.member_id = m.id) AS totalCheckins,
+               m.created_at AS createdAt
+        FROM member m
+        LEFT JOIN member_card ac ON ac.id = (
+            SELECT mc.id FROM member_card mc
+            WHERE mc.member_id = m.id AND mc.status = 'ACTIVE' AND mc.end_date &gt;= CURDATE()
+              AND (mc.card_type = 'DURATION' OR mc.remaining_sessions &gt; 0)
+            ORDER BY mc.end_date DESC, mc.id DESC LIMIT 1
+        )
+    </sql>
+
+    <sql id="memberWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (m.name LIKE CONCAT('%', #{keyword}, '%')
+                     OR m.member_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR m.phone LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null and status != ''">
+                AND m.status = #{status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="findMembers" resultType="com.gym.vo.MemberVO">
+        <include refid="memberSelect"/>
+        <include refid="memberWhere"/>
+        ORDER BY m.id ASC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countMembers" resultType="long">
+        SELECT COUNT(*) FROM member m
+        <include refid="memberWhere"/>
+    </select>
+
+    <select id="findOptions" resultType="java.util.LinkedHashMap">
+        SELECT id, member_no AS memberNo, name, phone, status
+        FROM member
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (name LIKE CONCAT('%', #{keyword}, '%')
+                     OR member_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR phone LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY id ASC
+        LIMIT 50
+    </select>
+
+    <select id="findMemberVO" resultType="com.gym.vo.MemberVO">
+        <include refid="memberSelect"/>
+        WHERE m.id = #{id}
+    </select>
+
+    <select id="findById" resultType="com.gym.pojo.Member">
+        SELECT * FROM member WHERE id = #{id}
+    </select>
+
+    <select id="findByIdForUpdate" resultType="com.gym.pojo.Member">
+        SELECT * FROM member WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <select id="findByPhone" resultType="com.gym.pojo.Member">
+        SELECT * FROM member WHERE phone = #{phone} LIMIT 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO member (member_no, password_hash, name, gender, age, height_cm, weight_kg, phone, email,
+                            status, joined_at, emergency_contact, notes, created_at, updated_at)
+        VALUES (#{memberNo}, #{passwordHash}, #{name}, #{gender}, #{age}, #{heightCm}, #{weightKg}, #{phone},
+                #{email}, #{status}, #{joinedAt}, #{emergencyContact}, #{notes}, NOW(), NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE member
+        SET name = #{name}, gender = #{gender}, age = #{age}, height_cm = #{heightCm}, weight_kg = #{weightKg},
+            phone = #{phone}, email = #{email}, status = #{status}, joined_at = #{joinedAt},
+            emergency_contact = #{emergencyContact}, notes = #{notes}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE member SET status = #{status}, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updatePassword">
+        UPDATE member SET password_hash = #{passwordHash}, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updateProfile">
+        UPDATE member
+        SET name = #{name}, gender = #{gender}, age = #{age}, height_cm = #{heightCm}, weight_kg = #{weightKg},
+            phone = #{phone}, email = #{email}, emergency_contact = #{emergencyContact}, notes = #{notes},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM member WHERE id = #{id}
+    </delete>
+
+    <select id="countRelations" resultType="long">
+        SELECT
+            (SELECT COUNT(*) FROM payment_order WHERE member_id = #{id})
+          + (SELECT COUNT(*) FROM member_card WHERE member_id = #{id})
+          + (SELECT COUNT(*) FROM class_booking WHERE member_id = #{id})
+          + (SELECT COUNT(*) FROM coach_booking WHERE member_id = #{id})
+          + (SELECT COUNT(*) FROM checkin WHERE member_id = #{id})
+          + (SELECT COUNT(*) FROM training_record WHERE member_id = #{id})
+    </select>
+
+    <select id="maxMemberSeq" resultType="int">
+        SELECT COALESCE(MAX(CAST(SUBSTRING(member_no, 2) AS UNSIGNED)), 1000)
+        FROM member WHERE member_no REGEXP '^M[0-9]+$'
+    </select>
+
+</mapper>

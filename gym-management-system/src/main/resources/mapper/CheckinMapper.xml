@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gym.mapper.CheckinMapper">
+
+    <sql id="checkinSelect">
+        SELECT ck.id, ck.member_id AS memberId, m.name AS memberName, m.member_no AS memberNo,
+               ck.venue_id AS venueId, v.name AS venueName, ck.checkin_time AS checkinTime,
+               ck.duration_minutes AS durationMinutes, ck.intensity, ck.calories,
+               ck.checkin_type AS checkinType, ck.note
+        FROM checkin ck
+        JOIN member m ON m.id = ck.member_id
+        JOIN venue v ON v.id = ck.venue_id
+    </sql>
+
+    <sql id="checkinWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (m.name LIKE CONCAT('%', #{keyword}, '%')
+                     OR m.member_no LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="memberId != null"> AND ck.member_id = #{memberId}</if>
+            <if test="venueId != null"> AND ck.venue_id = #{venueId}</if>
+            <if test="type != null and type != ''"> AND ck.checkin_type = #{type}</if>
+            <if test="startDate != null and startDate != ''"> AND ck.checkin_time &gt;= #{startDate}</if>
+            <if test="endDate != null and endDate != ''">
+                AND ck.checkin_time &lt; DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+            </if>
+        </where>
+    </sql>
+
+    <select id="findCheckins" resultType="com.gym.vo.CheckinVO">
+        <include refid="checkinSelect"/>
+        <include refid="checkinWhere"/>
+        ORDER BY ck.checkin_time DESC, ck.id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countCheckins" resultType="long">
+        SELECT COUNT(*)
+        FROM checkin ck JOIN member m ON m.id = ck.member_id
+        <include refid="checkinWhere"/>
+    </select>
+
+    <select id="findCheckinVO" resultType="com.gym.vo.CheckinVO">
+        <include refid="checkinSelect"/>
+        WHERE ck.id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO checkin (member_id, venue_id, checkin_time, duration_minutes, intensity, calories,
+                             checkin_type, note, created_at)
+        VALUES (#{memberId}, #{venueId}, NOW(), #{durationMinutes}, #{intensity}, #{calories},
+                #{checkinType}, #{note}, NOW())
+    </insert>
+
+    <insert id="insertCheckinEquipment">
+        INSERT INTO checkin_equipment (checkin_id, equipment_id) VALUES (#{checkinId}, #{equipmentId})
+    </insert>
+
+    <select id="findEquipmentByCheckinId" resultType="com.gym.vo.EquipmentBrief">
+        SELECT e.id, e.name, e.category
+        FROM checkin_equipment ce
+        JOIN equipment e ON e.id = ce.equipment_id
+        WHERE ce.checkin_id = #{checkinId}
+        ORDER BY ce.id ASC
+    </select>
+
+    <select id="summary" resultType="java.util.LinkedHashMap">
+        SELECT
+            (SELECT COUNT(*) FROM checkin WHERE DATE(checkin_time) = CURDATE()) AS todayCount,
+            (SELECT COUNT(*) FROM checkin
+              WHERE checkin_time &gt;= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+                AND checkin_time &lt; DATE_ADD(CURDATE(), INTERVAL 1 DAY)) AS weekCount,
+            (SELECT COUNT(*) FROM checkin
+              WHERE checkin_time &gt;= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                AND checkin_time &lt; DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)) AS monthCount,
+            (SELECT COALESCE(ROUND(AVG(duration_minutes), 1), 0) FROM checkin) AS avgDuration,
+            (SELECT COUNT(DISTINCT member_id) FROM checkin) AS uniqueMembers
+    </select>
+
+    <select id="findCheckinDates" resultType="java.time.LocalDate">
+        SELECT DISTINCT DATE(checkin_time) AS d
+        FROM checkin WHERE member_id = #{memberId}
+        ORDER BY d DESC
+    </select>
+
+    <select id="memberStats" resultType="java.util.LinkedHashMap">
+        SELECT COUNT(*) AS totalCheckins,
+               COALESCE(SUM(CASE WHEN checkin_time &gt;= DATE_FORMAT(CURDATE(), '%Y-%m-01') THEN 1 ELSE 0 END), 0) AS monthCheckins,
+               COALESCE(SUM(duration_minutes), 0) AS trainingMinutes
+        FROM checkin WHERE member_id = #{memberId}
+    </select>
+
+</mapper>

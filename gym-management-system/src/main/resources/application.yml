@@ -1,0 +1,44 @@
+server:
+  port: 3300
+spring:
+  application:
+    name: gym-management-system
+  datasource:
+    url: jdbc:mysql://localhost:3306/gym_management_system?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+    username: root
+    password: "123456"
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 2
+      connection-timeout: 10000
+      pool-name: GymHikariPool
+  jackson:
+    time-zone: Asia/Shanghai
+    default-property-inclusion: always
+    datatype:
+      datetime:
+        write-dates-as-timestamps: false
+        write-date-timestamps-as-nanoseconds: false
+        adjust-dates-to-context-time-zone: false
+    deserialization:
+      fail-on-unknown-properties: false
+    serialization:
+      fail-on-empty-beans: false
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.gym.pojo,com.gym.vo
+  configuration:
+    map-underscore-to-camel-case: true
+    default-fetch-size: 100
+    default-statement-timeout: 30
+    call-setters-on-nulls: true
+
+logging:
+  level:
+    root: INFO
+    com.gym: INFO
+    org.mybatis: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"

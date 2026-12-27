@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gym.mapper.PaymentMapper">
+
+    <sql id="paymentSelect">
+        SELECT po.id, po.order_no AS orderNo, po.member_id AS memberId, m.name AS memberName,
+               m.member_no AS memberNo, po.plan_id AS planId, po.plan_name AS planName,
+               po.card_id AS cardId, mc.card_no AS cardNo, po.amount,
+               po.payment_method AS paymentMethod, po.status, po.transaction_no AS transactionNo,
+               po.remark, po.paid_at AS paidAt, po.created_at AS createdAt
+        FROM payment_order po
+        JOIN member m ON m.id = po.member_id
+        LEFT JOIN member_card mc ON mc.id = po.card_id
+    </sql>
+
+    <sql id="paymentWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (po.order_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR m.name LIKE CONCAT('%', #{keyword}, '%')
+                     OR m.member_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR po.plan_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null and status != ''">
+                AND po.status = #{status}
+            </if>
+            <if test="method != null and method != ''">
+                AND po.payment_method = #{method}
+            </if>
+            <if test="memberId != null">
+                AND po.member_id = #{memberId}
+            </if>
+        </where>
+    </sql>
+
+    <select id="findPayments" resultType="com.gym.vo.PaymentVO">
+        <include refid="paymentSelect"/>
+        <include refid="paymentWhere"/>
+        ORDER BY po.created_at DESC, po.id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countPayments" resultType="long">
+        SELECT COUNT(*) FROM payment_order po JOIN member m ON m.id = po.member_id
+        <include refid="paymentWhere"/>
+    </select>
+
+    <select id="findPaymentVO" resultType="com.gym.vo.PaymentVO">
+        <include refid="paymentSelect"/>
+        WHERE po.id = #{id}
+    </select>
+
+    <select id="findById" resultType="com.gym.pojo.PaymentOrder">
+        SELECT * FROM payment_order WHERE id = #{id}
+    </select>
+
+    <select id="findByIdForUpdate" resultType="com.gym.pojo.PaymentOrder">
+        SELECT * FROM payment_order WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO payment_order (order_no, member_id, plan_id, plan_name, amount, payment_method, status,
+                                   transaction_no, card_id, remark, paid_at, created_at, updated_at)
+        VALUES (#{orderNo}, #{memberId}, #{planId}, #{planName}, #{amount}, #{paymentMethod}, #{status},
+                #{transactionNo}, #{cardId}, #{remark}, #{paidAt}, NOW(), NOW())
+    </insert>
+
+    <update id="markPaid">
+        UPDATE payment_order
+        SET status = 'PAID', payment_method = #{paymentMethod}, transaction_no = #{transactionNo},
+            paid_at = NOW(), updated_at = NOW()
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <update id="updateCardId">
+        UPDATE payment_order SET card_id = #{cardId}, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE payment_order SET status = #{status}, updated_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="cancelPending">
+        UPDATE payment_order SET status = 'CANCELLED', updated_at = NOW() WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <select id="countByOrderNo" resultType="int">
+        SELECT COUNT(*) FROM payment_order WHERE order_no = #{orderNo}
+    </select>
+
+    <select id="stats" resultType="java.util.LinkedHashMap">
+        SELECT
+            COALESCE(SUM(CASE WHEN status = 'PAID' THEN amount ELSE 0 END), 0) AS totalIncome,
+            COALESCE(SUM(CASE WHEN status = 'PAID' AND paid_at &gt;= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+                              THEN amount ELSE 0 END), 0) AS monthIncome,
+            COALESCE(SUM(CASE WHEN status = 'PENDING' THEN 1 ELSE 0 END), 0) AS pendingCount,
+            COALESCE(SUM(CASE WHEN status = 'PENDING' THEN amount ELSE 0 END), 0) AS pendingAmount,
+            COALESCE(SUM(CASE WHEN status = 'PAID' THEN 1 ELSE 0 END), 0) AS paidCount,
+            COALESCE(SUM(CASE WHEN status = 'REFUNDED' THEN amount ELSE 0 END), 0) AS refundedAmount
+        FROM payment_order
+    </select>
+
+</mapper>
