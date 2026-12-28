@@ -1,16 +1,15 @@
 #!/usr/bin/env node
 /**
- * 健身房管理系统 · 朴素版浏览器 E2E 验收（独立 QA）
+ * 健身房管理系统 · 浏览器 E2E 验收（独立 QA）
  * ---------------------------------------------------------------------------
- * 背景：用户否决旧版品牌化前端，前端已按“参考源码同款朴素 Element Plus 后台”重写。
- *       本脚本为朴素版重新编写，不复用旧版选择器与旧版结果。
+ * 同时覆盖桌面分组侧栏、移动端抽屉和三个角色的业务流程。
  * 运行：node scripts/e2e-browser.mjs
  * 依赖：根部 playwright-core + 本机 Chrome（C:\Program Files\Google\Chrome\Application\chrome.exe）
  * 环境：GYM_WEB_BASE=http://localhost:5173、GYM_API_BASE=http://localhost:8081、CHROME_PATH 可覆盖。
  *
  * 覆盖：
- *  - 登录页：居中 el-card、三角色 radio、空表单登录、会员注册入口、登录/退出、未登录/跨角色路由守卫；
- *  - 设计回归：深蓝灰侧栏 #304156、选中菜单 #ffd04b、默认蓝主按钮 #409EFF、白底主区、无 img/旧品牌图；
+ *  - 登录页：分栏登录、三角色 radio、空表单登录、会员注册入口、登录/退出、未登录/跨角色路由守卫
+ *  - 设计回归：主题颜色、导航选中态、菜单图标、手机导航与页面宽度
  *  - 管理员 12 页全部打开：h2 PageHeader、非占位、无 console error/pageerror/5xx/非预期 4xx、无横向溢出；
  *    dashboard/analytics 图表 canvas 有数据并切换 7/30/90 天；
  *  - 运营闭环：新增会员（账号/初始密码提示）→ 线下现金缴费开卡 → 待支付订单确认收款开卡 → 退款；
@@ -357,33 +356,30 @@ async function resetKeyword(page, placeholder) {
   await page.waitForTimeout(700)
 }
 
-async function assertDesignBasics(page, label, { checkImages = false, requirePrimary = true } = {}) {
+async function assertDesignBasics(page, label) {
   const info = await page.evaluate(() => {
     const cs = (el) => (el ? getComputedStyle(el) : null)
     const aside = document.querySelector('.role-aside')
     const main = document.querySelector('.role-main')
     const active = document.querySelector('.role-menu .el-menu-item.is-active')
-    const primary = [...document.querySelectorAll('.el-button--primary')].find((b) => b.offsetWidth > 0)
+    const primary = document.querySelector('.page-actions .el-button--primary')
     return {
       asideBg: aside ? cs(aside).backgroundColor : '',
-      activeColor: active ? cs(active).color : '',
+      activeBg: active ? cs(active).backgroundColor : '',
+      activeCurrent: active?.getAttribute('aria-current'),
       mainBg: main ? cs(main).backgroundColor : '',
       primaryBg: primary ? cs(primary).backgroundColor : '',
-      imgs: [...document.querySelectorAll('img, picture, svg.hero, .brand-logo')].filter((el) => el.offsetWidth > 0 || el.tagName === 'IMG').length,
+      iconCount: [...document.querySelectorAll('.role-menu .el-menu-item svg')].filter(el => el.getBBox().width > 0).length,
       menuLabels: [...document.querySelectorAll('.role-menu .el-menu-item')].map((e) => e.innerText.trim()),
       h2: [...document.querySelectorAll('.page h2, .page-header h2, .role-main h2')].map((e) => e.innerText.trim()).filter(Boolean),
     }
   })
-  check(`${label}：侧栏为深蓝灰 #304156（rgb(48,65,86)）`, info.asideBg === 'rgb(48, 65, 86)', `asideBg=${info.asideBg}`)
-  check(`${label}：主内容区白底（rgb(255,255,255)）`, info.mainBg === 'rgb(255, 255, 255)', `mainBg=${info.mainBg}`)
-  check(`${label}：当前选中菜单文字为 #ffd04b（rgb(255,208,75)）`, info.activeColor === 'rgb(255, 208, 75)', `activeColor=${info.activeColor}`)
-  if (requirePrimary) {
-    check(`${label}：主按钮为 Element Plus 默认蓝 #409EFF（rgb(64,158,255)）`, info.primaryBg === 'rgb(64, 158, 255)', `primaryBg=${info.primaryBg}`)
-  }
+  check(`${label}：深色导航`, info.asideBg === 'rgb(19, 35, 32)', info.asideBg)
+  check(`${label}：主内容区为浅灰底`, info.mainBg === 'rgb(244, 246, 246)', info.mainBg)
+  check(`${label}：菜单高亮与当前页面匹配`, info.activeBg === 'rgb(193, 248, 120)' && info.activeCurrent === 'page', JSON.stringify(info))
+  check(`${label}：主要操作按钮使用主题色`, info.primaryBg === 'rgb(8, 117, 99)', info.primaryBg)
   check(`${label}：PageHeader 标题 h2 存在`, info.h2.length >= 1, `h2=${JSON.stringify(info.h2)}`)
-  if (checkImages) {
-    check(`${label}：无 img / 品牌装饰图（朴素风格，无图片）`, info.imgs === 0, `imgs=${info.imgs}`)
-  }
+  check(`${label}：每个菜单项均有可见图标`, info.iconCount > 0 && info.iconCount === info.menuLabels.length, JSON.stringify(info))
   return info
 }
 
@@ -402,10 +398,10 @@ async function assertTextBasics(page, label, { minLen = 220 } = {}) {
 const P = {}
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 阶段 1 · 登录页（朴素版：居中 el-card / 角色 radio / 空表单登录 / 会员注册入口）
+// 阶段 1 · 登录页（分栏布局 / 角色 radio / 空表单登录 / 会员注册入口）
 // ═══════════════════════════════════════════════════════════════════════════
 async function phaseLogin(browser) {
-  setGroup('1. 登录页 · 朴素 el-card / 角色切换 / 演示账号 / 管理员登录')
+  setGroup('1. 登录页 · 分栏登录 / 角色切换 / 演示账号 / 管理员登录')
   const ctx = await browser.newContext({ viewport: DESKTOP, locale: 'zh-CN', timezoneId: 'Asia/Shanghai' })
   const page = await ctx.newPage()
   watchPage(page, 'admin')
@@ -420,9 +416,9 @@ async function phaseLogin(browser) {
     const r = card?.getBoundingClientRect()
     return {
       cardW: r ? Math.round(r.width) : 0,
-      cardCentered: r ? Math.abs(r.left + r.width / 2 - window.innerWidth / 2) < 2 : false,
+      rightPane: r && r.left >= window.innerWidth / 2 && r.right <= window.innerWidth,
       radios: [...document.querySelectorAll('.el-radio-button')].map((e) => e.innerText.trim()),
-      imgs: document.querySelectorAll('img').length,
+      cover: getComputedStyle(document.querySelector('.auth-art')).backgroundImage,
       bg: getComputedStyle(document.querySelector('.login-page')).backgroundColor,
       cardBg: getComputedStyle(card).backgroundColor,
       activeRole: document.querySelector('.el-radio-button.is-active')?.innerText.trim() || '',
@@ -433,8 +429,8 @@ async function phaseLogin(browser) {
       formW: Math.round(document.querySelector('.login-form')?.getBoundingClientRect().width || 0),
     }
   })
-  check('登录页为居中 el-card（约 420px 宽，白/浅灰底）', loginInfo.cardW >= 380 && loginInfo.cardW <= 430 && loginInfo.cardCentered, JSON.stringify(loginInfo))
-  check('登录页为朴素风格：无图片、无 Hero/插画', loginInfo.imgs === 0 && loginInfo.cardBg === 'rgb(255, 255, 255)', `imgs=${loginInfo.imgs} cardBg=${loginInfo.cardBg}`)
+  check('桌面登录表单位于右侧，宽度适合输入', loginInfo.cardW >= 380 && loginInfo.cardW <= 430 && loginInfo.rightPane, JSON.stringify(loginInfo))
+  check('登录页采用本地健身主图和白底表单区', loginInfo.cover.includes('training.png') && loginInfo.bg === 'rgb(255, 255, 255)', loginInfo.cover)
   check('登录页存在 3 个角色单选（管理员/教练/会员）', loginInfo.radios.join(',') === '管理员,教练,会员', JSON.stringify(loginInfo.radios))
   check('登录页默认选中会员角色', loginInfo.activeRole === '会员', loginInfo.activeRole)
   check('登录页不预置演示账号：账号与密码输入框均为空', loginInfo.accountValue === '' && loginInfo.passwordValue === '', `账号=${loginInfo.accountValue} 密码=${loginInfo.passwordValue}`)
@@ -462,8 +458,8 @@ async function phaseLogin(browser) {
   check('管理员 admin/123456 登录后跳转 /admin/dashboard', page.url().endsWith('/admin/dashboard'), page.url())
   const sideTxt = clean(await page.locator('.role-aside').innerText())
   check('登录后侧边栏显示管理员“陈伟 / 管理员”与退出登录', /陈伟/.test(sideTxt) && /管理员/.test(sideTxt) && /退出登录/.test(sideTxt), sideTxt.slice(0, 160))
-  check('管理员侧边栏含 12 个纯文字菜单项', (await page.locator('.role-menu .el-menu-item').count()) === 12, `count=${await page.locator('.role-menu .el-menu-item').count()}`)
-  await assertDesignBasics(page, '管理员布局', { checkImages: true })
+  check('管理员侧边栏含 12 个图文菜单项', (await page.locator('.role-menu .el-menu-item').count()) === 12, `count=${await page.locator('.role-menu .el-menu-item').count()}`)
+  await assertDesignBasics(page, '管理员布局')
   return { ctx, page }
 }
 
@@ -1282,8 +1278,8 @@ async function phaseMemberM1001(browser) {
   await page.locator('.role-main h2').first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {})
   await page.waitForTimeout(1000)
   const sideTxt = clean(await page.locator('.role-aside').innerText())
-  check('会员侧边栏显示 7 个纯文字菜单与“周伟 / 会员”', (await page.locator('.role-menu .el-menu-item').count()) === 7 && /周伟/.test(sideTxt) && /会员/.test(sideTxt), sideTxt.slice(0, 160))
-  await assertDesignBasics(page, '会员端布局', { checkImages: true, requirePrimary: false })
+  check('会员侧边栏显示 7 个图文菜单与“周伟 / 会员”', (await page.locator('.role-menu .el-menu-item').count()) === 7 && /周伟/.test(sideTxt) && /会员/.test(sideTxt), sideTxt.slice(0, 160))
+  await assertDesignBasics(page, '会员端布局')
   let txt = await pageText(page)
   check('会员首页：PageHeader 标题“会员首页”', clean(await page.locator('.role-main h2').first().innerText()) === '会员首页', await page.locator('.role-main h2').first().innerText().catch(() => ''))
   check('会员首页：欢迎语/有效会员卡/下次预约/推荐课程/近 7 天训练分区完整', /欢迎回来，周伟/.test(txt) && /我的会员卡/.test(txt) && /尊享年卡/.test(txt) && /下次预约/.test(txt) && /推荐课程/.test(txt) && /近 7 天训练/.test(txt), txt.slice(0, 260))
@@ -1602,7 +1598,7 @@ async function phaseCoach01(browser) {
   await page.waitForTimeout(1000)
   const sideTxt = clean(await page.locator('.role-aside').innerText())
   check('教练侧边栏显示 5 个菜单与“林静 / 教练”', (await page.locator('.role-menu .el-menu-item').count()) === 5 && /林静/.test(sideTxt) && /教练/.test(sideTxt), sideTxt.slice(0, 160))
-  await assertDesignBasics(page, '教练端布局', { checkImages: true, requirePrimary: false })
+  await assertDesignBasics(page, '教练端布局')
   let txt = await pageText(page)
   check('教练工作台：KPI/今日课程/学员活跃/近期预约/训练记录分区完整', /教练工作台/.test(txt) && /未来 7 天排期/.test(txt) && /学员活跃榜/.test(txt) && /今日 \/ 近期预约/.test(txt) && /最近训练记录/.test(txt), txt.slice(0, 260))
   const cs = await canvasStats(page)
@@ -1747,7 +1743,7 @@ async function phaseMobile(browser) {
     const c = document.querySelector('.login-card')?.getBoundingClientRect()
     return c ? { w: Math.round(c.width), left: Math.round(c.left), right: Math.round(c.right) } : null
   })
-  check('移动端登录页：390 宽下无横向溢出、el-card 居中自适应', over <= 1 && Boolean(loginFit) && loginFit.w <= 390 && loginFit.left >= 0 && loginFit.right <= 391, `overflow=${over} ${JSON.stringify(loginFit)}`)
+  check('移动端登录页：390 宽下无横向溢出、登录表单自适应', over <= 1 && Boolean(loginFit) && loginFit.w <= 390 && loginFit.left >= 0 && loginFit.right <= 391, `overflow=${over} ${JSON.stringify(loginFit)}`)
   check('移动端登录页：3 个角色单选与登录表单可见', (await page.locator('.el-radio-button').count()) === 3 && (await page.locator('.login-form input').count()) === 2 && (await page.locator('.login-button').isVisible()), '')
   await shot(page, 'e2e-37-mobile-login.png')
 
@@ -1762,8 +1758,12 @@ async function phaseMobile(browser) {
     }
     return { aside: rect('.role-aside'), main: rect('.role-main'), page: rect('.role-main .page'), menu: rect('.role-menu') }
   })
-  check('移动端布局：侧栏改为顶部导航（占满 390 宽，主区不再被 220px 侧栏挤压）', Boolean(mob.aside && mob.main && mob.aside.w >= 380 && mob.main.w >= 380 && mob.main.left <= 1), JSON.stringify(mob))
-  check('移动端布局：会员 7 项菜单仍在顶部导航可见', (await page.locator('.role-menu .el-menu-item').count()) === 7 && (await page.locator('.role-menu .el-menu-item:visible').count()) === 7, `visible=${await page.locator('.role-menu .el-menu-item:visible').count()}`)
+  check('移动端布局：主区占满宽度，菜单默认关闭', mob.main?.w >= 380 && mob.main.left <= 1 && !mob.aside?.w, JSON.stringify(mob))
+  await page.getByRole('button', { name: '切换导航菜单' }).click()
+  await page.locator('.role-aside .el-menu-item').last().waitFor({ state: 'visible' })
+  check('移动端导航抽屉可见 7 项会员菜单', await page.locator('.role-menu .el-menu-item:visible').count() === 7)
+  await page.getByRole('button', { name: '收起菜单' }).click()
+  await page.locator('.role-aside').waitFor({ state: 'hidden' })
   let s = await layoutStats(page)
   check('移动端会员首页：无横向溢出（根/主区/页面 scrollWidth-clientWidth<=1）', s.overflow <= 1 && s.mainOverflow <= 1 && s.pageOverflow <= 1, JSON.stringify(s))
   const mHome = await pageText(page)
@@ -1776,8 +1776,21 @@ async function phaseMobile(browser) {
   check('移动端课程预约页：无横向溢出（根/主区/页面<=1）', s.overflow <= 1 && s.mainOverflow <= 1 && s.pageOverflow <= 1, JSON.stringify(s))
   const mCls = await pageText(page)
   check('移动端课程预约页内容完整（课程预约/余位/查看详情/立即预约）', /课程预约/.test(mCls) && /(余位 \d+ 个|已满)/.test(mCls) && /查看详情/.test(mCls) && /立即预约/.test(mCls), mCls.slice(0, 260))
-  check('移动端课程表格保留内部横向滚动容器（el-table scrollbar 存在）', (await page.locator('.el-scrollbar__wrap').count()) >= 1, `scrollbars=${await page.locator('.el-scrollbar__wrap').count()}`)
+  const session = page.locator('.session-grid .session').filter({ hasText: '立即预约' }).first()
+  check('移动端默认使用课程卡片，预约按钮位于屏幕内', await session.getByRole('button', { name: '立即预约' }).evaluate(el => {
+    const rect = el.getBoundingClientRect()
+    return rect.left >= 0 && rect.right <= innerWidth
+  }))
   await shot(page, 'e2e-39-mobile-member-classes.png')
+  await session.getByRole('button', { name: '查看详情' }).click()
+  const details = page.locator('.el-dialog:visible')
+  await details.waitFor()
+  check('手机课程详情与所选卡片一致', (await details.innerText()).includes(await session.locator('h3').innerText()))
+  await details.getByRole('button', { name: '关闭', exact: true }).click()
+  await details.waitFor({ state: 'hidden' })
+  await page.locator('.el-segmented__item').filter({ hasText: '表格' }).click()
+  await page.locator('.el-table__row').first().waitFor()
+  check('移动端可切到表格并在表内横向滚动', await page.locator('.el-table__body-wrapper .el-scrollbar__wrap').first().evaluate(el => el.scrollWidth > el.clientWidth))
   await ctx.close()
 }
 
@@ -1864,7 +1877,7 @@ function finish(started, forcedFail) {
 async function main() {
   mkdirSync(SHOTS, { recursive: true })
   console.log('══════════════════════════════════════════════════════════════════════')
-  console.log(' 健身房管理系统 · 朴素版前端浏览器 E2E 验收（独立 QA · Playwright + Chrome headless）')
+  console.log(' 健身房管理系统 · 前端浏览器 E2E 验收（独立 QA · Playwright + Chrome headless）')
   console.log(` 前端: ${BASE}    后端: ${API}    运行标识: ${RUN}    截图目录: docs/screenshots/e2e/`)
   console.log('══════════════════════════════════════════════════════════════════════')
   const started = Date.now()

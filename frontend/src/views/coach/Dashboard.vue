@@ -1,4 +1,5 @@
 <script setup>
+import AppIcon from '@/components/AppIcon.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import http from '@/api/http'
@@ -23,19 +24,23 @@ const coachName = computed(() => authState.user?.name || '教练')
 const weeklyOption = computed(() => {
   const list = data.value?.weeklySessions || []
   return {
-    color: ['#409EFF'],
+    color: ['#0b917a'],
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
     grid: { left: 44, right: 20, top: 30, bottom: 34 },
     xAxis: {
       type: 'category',
       data: list.map((item) => item.label),
-      axisTick: { alignWithLabel: true },
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: '#d6e2de' } },
+      axisLabel: { color: '#647370', hideOverlap: true },
     },
-    yAxis: { type: 'value', name: '节', minInterval: 1 },
+    yAxis: { type: 'value', name: '节', minInterval: 1, splitLine: { lineStyle: { type: 'dashed', color: '#e4ecea' } } },
     series: [
       {
         name: '排期数量',
         type: 'bar',
+        itemStyle: { borderRadius: [6, 6, 0, 0] },
+        label: { show: true, position: 'top', color: '#516a65' },
         data: list.map((item) => item.count),
         barMaxWidth: 32,
       },
@@ -90,7 +95,8 @@ onMounted(load)
       :subtitle="`欢迎回来，${coachName} · 今日课程、预约与学员训练概览`"
     >
       <template #actions>
-        <el-button @click="load">刷新</el-button>
+        <el-button @click="load" :loading="loading"><AppIcon v-if="!loading" name="refresh" :size="17" />刷新</el-button>
+        <el-button type="primary" @click="router.push('/coach/schedule')"><AppIcon name="calendar-week" :size="18" />管理可约时间</el-button>
       </template>
     </PageHeader>
 
@@ -104,7 +110,7 @@ onMounted(load)
         <el-row :gutter="16" class="mb-16">
           <el-col :xs="12" :sm="8" :md="4">
             <StatCard
-              label="今日课程"
+              label="今日课程" icon="calendar-event" to="/coach/bookings"
               :value="data.stats.todaySessions"
               suffix="节"
               hint="今日团课与私教"
@@ -112,7 +118,7 @@ onMounted(load)
           </el-col>
           <el-col :xs="12" :sm="8" :md="4">
             <StatCard
-              label="未来预约"
+              label="未来预约" icon="calendar-time" to="/coach/bookings"
               :value="data.stats.upcomingSessions"
               suffix="个"
               hint="未来已确认的预约"
@@ -120,7 +126,7 @@ onMounted(load)
           </el-col>
           <el-col :xs="12" :sm="8" :md="4">
             <StatCard
-              label="我的学员"
+              label="我的学员" icon="users" to="/coach/students"
               :value="data.stats.totalStudents"
               suffix="人"
               hint="与我有关联的学员"
@@ -128,7 +134,7 @@ onMounted(load)
           </el-col>
           <el-col :xs="12" :sm="8" :md="4">
             <StatCard
-              label="本月课时"
+              label="本月课时" icon="clock"
               :value="data.stats.monthSessions"
               suffix="节"
               hint="本月未取消的课程 / 私教"
@@ -136,7 +142,7 @@ onMounted(load)
           </el-col>
           <el-col :xs="12" :sm="8" :md="4">
             <StatCard
-              label="本月完成"
+              label="本月完成" icon="calendar-check"
               :value="data.stats.monthCompleted"
               suffix="节"
               hint="本月已签到 / 已完成"
@@ -144,7 +150,7 @@ onMounted(load)
           </el-col>
           <el-col :xs="12" :sm="8" :md="4">
             <StatCard
-              label="学员本月打卡"
+              label="学员本月打卡" icon="activity" to="/coach/students"
               :value="data.stats.monthStudentCheckins"
               suffix="次"
               hint="学员本月打卡总数"
@@ -180,7 +186,9 @@ onMounted(load)
                 style="width: 100%"
                 empty-text="暂无学员活跃数据"
               >
-                <el-table-column type="index" label="排名" width="64" />
+                <el-table-column label="排名" width="64">
+                  <template #default="{ $index }"><span class="rank" :class="'rank-' + $index">{{ $index + 1 }}</span></template>
+                </el-table-column>
                 <el-table-column prop="name" label="学员" min-width="110" />
                 <el-table-column prop="checkins" label="打卡次数" width="96" />
                 <el-table-column prop="sessions" label="预约次数" width="96" />
@@ -287,6 +295,11 @@ onMounted(load)
 </template>
 
 <style scoped>
+.rank { width:24px; height:24px; display:inline-grid; place-items:center; font-weight:700; border-radius:8px; background:#f0f5f3; }
+.rank-0 { background:#ffe7ae; color:#744610; }
+.rank-1 { background:#e1e8f2; color:#475872; }
+.rank-2 { background:#fae1cf; color:#894629; }
+
 .card-head {
   display: flex;
   align-items: center;

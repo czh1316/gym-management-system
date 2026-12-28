@@ -21,7 +21,8 @@ const total = ref(0)
 const loading = ref(false)
 const loadError = ref(false)
 const initialKeyword = typeof route.query.keyword === 'string' ? route.query.keyword : ''
-const query = reactive({ keyword: initialKeyword, status: '', method: '', page: 1, pageSize: 10 })
+const initialStatus = route.query.status === 'PENDING' ? 'PENDING' : ''
+const query = reactive({ keyword: initialKeyword, status: initialStatus, method: '', page: 1, pageSize: 10 })
 
 const createVisible = ref(false)
 const createSubmitting = ref(false)
@@ -273,14 +274,14 @@ onMounted(refreshAll)
 
       <el-row v-if="stats" :gutter="16">
         <el-col :span="4">
-          <StatCard label="累计收入" prefix="¥" :value="formatNumber(s.totalIncome)" hint="已支付订单累计金额" />
+          <StatCard label="累计收入" icon="chart-line" prefix="¥" :value="formatNumber(s.totalIncome)" hint="已支付订单累计金额" />
         </el-col>
         <el-col :span="4">
-          <StatCard label="本月收入" prefix="¥" :value="formatNumber(s.monthIncome)" hint="本月已支付金额" />
+          <StatCard label="本月收入" icon="wallet" prefix="¥" :value="formatNumber(s.monthIncome)" hint="本月已支付金额" />
         </el-col>
         <el-col :span="4">
           <StatCard
-            label="待确认订单"
+            label="待确认订单" icon="clipboard-list"
             :value="formatNumber(s.pendingCount)"
             suffix="笔"
             :hint="`待收 ${formatCurrency(s.pendingAmount)}`"
@@ -288,17 +289,17 @@ onMounted(refreshAll)
         </el-col>
         <el-col :span="4">
           <StatCard
-            label="待收金额"
+            label="待收金额" icon="currency-yen"
             prefix="¥"
             :value="formatNumber(s.pendingAmount)"
             :hint="`待确认订单 ${s.pendingCount} 笔`"
           />
         </el-col>
         <el-col :span="4">
-          <StatCard label="已支付订单" :value="formatNumber(s.paidCount)" suffix="笔" hint="历史已支付订单数" />
+          <StatCard label="已支付订单" icon="credit-card" :value="formatNumber(s.paidCount)" suffix="笔" hint="历史已支付订单数" />
         </el-col>
         <el-col :span="4">
-          <StatCard label="已退款金额" prefix="¥" :value="formatNumber(s.refundedAmount)" hint="退款订单累计金额" />
+          <StatCard label="已退款金额" icon="arrow-down-right" prefix="¥" :value="formatNumber(s.refundedAmount)" hint="退款订单累计金额" />
         </el-col>
       </el-row>
 

@@ -1,4 +1,6 @@
 <script setup>
+import { useRoute, useRouter } from 'vue-router'
+import AppIcon from '@/components/AppIcon.vue'
 import { nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http, { cleanParams } from '@/api/http'
@@ -293,14 +295,23 @@ function equipmentText(row) {
   return names.length ? names.join('、') : '—'
 }
 
-onMounted(load)
+const route = useRoute()
+const router = useRouter()
+onMounted(() => {
+  load()
+  if (route.query.action === 'new') {
+    openCreate()
+    const { action, ...rest } = route.query
+    router.replace({ query: rest })
+  }
+})
 </script>
 
 <template>
   <div class="page">
     <PageHeader title="会员管理" subtitle="维护会员档案，管理会员状态、会员卡与登录密码">
       <template #actions>
-        <el-button type="primary" @click="openCreate">新增会员</el-button>
+        <el-button type="primary" @click="openCreate"><AppIcon name="plus" :size="17" />新增会员</el-button>
       </template>
     </PageHeader>
 
@@ -321,9 +332,11 @@ onMounted(load)
           v-model="query.keyword"
           placeholder="姓名 / 会员号 / 手机号"
           clearable
-          style="width: 240px"
+          style="width: 260px"
           @keyup.enter="search"
-        />
+        >
+          <template #prefix><AppIcon name="search" :size="17" /></template>
+        </el-input>
         <el-select v-model="query.status" placeholder="全部状态" clearable style="width: 130px">
           <el-option label="正常" value="ACTIVE" />
           <el-option label="已冻结" value="FROZEN" />
@@ -333,13 +346,19 @@ onMounted(load)
       </div>
 
       <el-table v-loading="loading" :data="rows" border stripe empty-text="暂无会员数据" style="width: 100%">
-        <el-table-column prop="memberNo" label="会员号" width="82" />
-        <el-table-column prop="name" label="姓名" min-width="88" show-overflow-tooltip />
-        <el-table-column label="性别 / 年龄" width="106">
+        <el-table-column label="姓名 / 会员号" min-width="132">
+          <template #default="{ row, $index }">
+            <div class="member-cell">
+              <span class="initial" :class="'initial-' + $index % 4" aria-hidden="true">{{ row.name?.[0] }}</span>
+              <div><strong>{{ row.name }}</strong><div class="cell-sub">{{ row.memberNo }}</div></div>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="性别 / 年龄" width="94">
           <template #default="{ row }">{{ row.gender }} / {{ row.age }} 岁</template>
         </el-table-column>
         <el-table-column prop="phone" label="手机号" width="116" />
-        <el-table-column label="当前会员卡" min-width="164">
+        <el-table-column label="当前会员卡" min-width="150">
           <template #default="{ row }">
             <template v-if="row.activeCardName">
               <div>{{ row.activeCardName }}</div>
@@ -353,12 +372,12 @@ onMounted(load)
             <span v-else class="muted">无有效卡</span>
           </template>
         </el-table-column>
-        <el-table-column prop="totalCheckins" label="累计打卡" width="94" />
+        <el-table-column prop="totalCheckins" label="累计打卡" width="84" />
         <el-table-column label="状态" width="80">
           <template #default="{ row }"><StatusBadge :status="row.status" kind="member" /></template>
         </el-table-column>
-        <el-table-column prop="joinedAt" label="加入日期" width="100" />
-        <el-table-column label="操作" width="264" fixed="right">
+        <el-table-column prop="joinedAt" label="加入日期" width="106" />
+        <el-table-column label="操作" width="232" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click="openDetail(row)">详情</el-button>
             <el-button link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
@@ -626,6 +645,12 @@ onMounted(load)
 </template>
 
 <style scoped>
+.member-cell { display:flex; gap:9px; align-items:center; }
+.member-cell strong { font-size:14px; color:var(--ink); }
+.initial { flex:none; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-weight:650; background:#dff4e9; color:#0c765f; }
+.initial-1 { background:#eeebfa; color:#5b4ea5; }
+.initial-2 { background:#fbeedc; color:#925114; }
+.initial-3 { background:#e4f0fa; color:#366695; }
 .cell-sub {
   margin-top: 2px;
   font-size: 12px;

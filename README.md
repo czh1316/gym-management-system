@@ -2,6 +2,8 @@
 
 前后端分离的健身房俱乐部管理系统，支持管理员、教练、会员三种角色。
 
+课堂展示可以参考[三分钟演示流程](docs/课堂演示.md)。登录后按 `Ctrl + K` 搜索功能，点击右上角全屏按钮进入投屏模式。
+
 ## 功能概览
 
 - **管理员端**：运营总览、数据洞察、会员与教练管理、会员卡与套餐、缴费与退款、收支管理、健身项目、预约、场地、器械、打卡记录。
@@ -78,6 +80,12 @@ $env:GYM_REDIS_PREFIX = 'gym-demo'
 Jedis 只缓存管理员数据洞察的汇总结果，按日期和天数区分，保留 30 秒。成功的业务写请求会切换缓存版本。页面“刷新”通过 `refresh=true` 重新查询并回填缓存。Redis 读写异常时返回 MySQL 查询结果，版本更新失败时旧值最多保留至原过期时间。登录会话、个人资料、预约明细和支付明细均不写入该缓存。
 
 参见[非功能需求检查与建议](docs/非功能需求检查与建议.md)。
+
+## 界面资源
+
+- 登录与注册分栏、分组导航、搜索快捷键和指标卡片改编自 [TailAdmin Vue](https://github.com/TailAdmin/vue-tailwind-admin-dashboard/tree/a1a5d44d5bf2ff2f3a97b93a44d28882e29547ce)，沿用本项目的 Element Plus 和 CSS。[MIT 许可](frontend/public/licenses/tailadmin.txt)
+- 导航和业务图标取自 [Tabler Icons 3.34.1](https://github.com/tabler/tabler-icons/tree/v3.34.1)，所用图标打包在本地 SVG 文件中。[MIT 许可](frontend/public/licenses/tabler-icons.txt)
+- 训练主题图片由 ChatGPT 内置图片生成工具生成，存放在 `frontend/public/training.png`。界面资源均由本地前端提供。
 
 ## 说明
 

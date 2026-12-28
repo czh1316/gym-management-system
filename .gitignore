@@ -12,6 +12,8 @@ gym-management-system/target/
 
 # Logs & local state
 logs/
+output/playwright/
+.playwright-cli/
 *.log
 *.pid
 

@@ -152,7 +152,7 @@ onMounted(load)
               <span class="muted small">会员号、账号、加入日期与状态不可修改</span>
             </div>
           </template>
-          <el-descriptions :column="4" border>
+          <el-descriptions class="profile-summary" :column="4" border>
             <el-descriptions-item label="会员号">{{ profile.memberNo }}</el-descriptions-item>
             <el-descriptions-item label="账号">{{ account }}</el-descriptions-item>
             <el-descriptions-item label="加入日期">{{ formatDate(profile.joinedAt) }}</el-descriptions-item>
@@ -278,6 +278,19 @@ onMounted(load)
 </template>
 
 <style scoped>
+.profile-summary { container-type:inline-size; }
+@container (max-width: 960px) {
+  .profile-summary :deep(.el-descriptions__table tr) {
+    display:grid;
+    grid-template-columns:repeat(2, 94px minmax(0,1fr));
+  }
+  .profile-summary :deep(.el-descriptions__cell) { overflow-wrap:anywhere; }
+}
+@container (max-width: 580px) {
+  .profile-summary :deep(.el-descriptions__table tr) {
+    grid-template-columns:94px minmax(0,1fr);
+  }
+}
 .card-head {
   display: flex;
   align-items: center;

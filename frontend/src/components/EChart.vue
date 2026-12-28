@@ -12,7 +12,11 @@ let chart = null
 let observer = null
 
 function render() {
-  if (chart) chart.setOption(props.option || {}, true)
+  if (chart) chart.setOption({
+    animationDuration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450,
+    textStyle: { fontFamily: '"Segoe UI", "Microsoft YaHei", sans-serif' },
+    ...props.option,
+  }, true)
 }
 
 onMounted(async () => {

@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
 import { useRouter } from 'vue-router'
 import http from '@/api/http'
 import PageHeader from '@/components/PageHeader.vue'
@@ -21,11 +22,8 @@ const router = useRouter()
 const loading = ref(true)
 const error = ref('')
 const dashboard = ref(null)
-const isNarrow = ref(typeof window !== 'undefined' ? window.innerWidth <= 768 : false)
-
-function onResize() {
-  isNarrow.value = window.innerWidth <= 768
-}
+const card = computed(() => dashboard.value?.activeCard)
+const next = computed(() => dashboard.value?.nextBooking)
 
 const welcomeText = computed(() => {
   if (!dashboard.value?.member) return '查看我的会员卡、预约与训练记录'
@@ -37,7 +35,7 @@ const hasActiveCard = computed(() => Boolean(dashboard.value?.activeCard))
 const attendanceOption = computed(() => {
   const list = dashboard.value?.attendance || []
   return {
-    color: ['#409EFF'],
+    color: ['#0b917a'],
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
@@ -52,13 +50,17 @@ const attendanceOption = computed(() => {
     xAxis: {
       type: 'category',
       data: list.map((item) => item.label),
-      axisTick: { alignWithLabel: true },
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: '#d6e2de' } },
+      axisLabel: { color: '#647370', hideOverlap: true },
     },
-    yAxis: { type: 'value', name: '分钟', minInterval: 1 },
+    yAxis: { type: 'value', name: '分钟', minInterval: 1, splitLine: { lineStyle: { type: 'dashed', color: '#e4ecea' } } },
     series: [
       {
         name: '训练时长',
         type: 'bar',
+        itemStyle: { borderRadius: [6, 6, 0, 0] },
+        label: { show: true, position: 'top', color: '#516a65' },
         data: list.map((item) => item.minutes),
         barMaxWidth: 36,
       },
@@ -100,19 +102,17 @@ async function load() {
   }
 }
 
-onMounted(() => {
-  window.addEventListener('resize', onResize)
-  load()
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', onResize)
-})
+onMounted(load)
 </script>
 
 <template>
   <div class="page">
-    <PageHeader title="会员首页" :subtitle="welcomeText" />
+    <PageHeader title="会员首页" :subtitle="welcomeText">
+      <template #actions>
+        <el-button @click="goClasses"><AppIcon name="calendar-event" :size="18" />课程预约</el-button>
+        <el-button type="primary" @click="router.push('/member/checkins')"><AppIcon name="fingerprint" :size="18" />健身打卡</el-button>
+      </template>
+    </PageHeader>
 
     <div v-if="error" class="mb-16">
       <el-alert :title="`加载失败：${error}`" type="error" :closable="false" show-icon />
@@ -138,15 +138,15 @@ onBeforeUnmount(() => {
         <el-row :gutter="16" class="mb-16">
           <el-col :xs="12" :sm="12" :md="6">
             <StatCard
-              label="待赴约"
+              label="待赴约" icon="calendar-time" to="/member/bookings"
               :value="dashboard.stats.upcomingBookings"
               suffix="个"
-              hint="未来已确认的团课 / 私教预约"
+              hint="已确认的团课和私教"
             />
           </el-col>
           <el-col :xs="12" :sm="12" :md="6">
             <StatCard
-              label="累计打卡"
+              label="累计打卡" icon="fingerprint" to="/member/checkins"
               :value="dashboard.stats.totalCheckins"
               suffix="次"
               :hint="`连续打卡 ${dashboard.stats.streakDays} 天`"
@@ -154,7 +154,7 @@ onBeforeUnmount(() => {
           </el-col>
           <el-col :xs="12" :sm="12" :md="6">
             <StatCard
-              label="本月打卡"
+              label="本月打卡" icon="activity" to="/member/checkins"
               :value="dashboard.stats.monthCheckins"
               suffix="次"
               hint="本月已完成的健身打卡"
@@ -162,7 +162,7 @@ onBeforeUnmount(() => {
           </el-col>
           <el-col :xs="12" :sm="12" :md="6">
             <StatCard
-              label="累计训练时长"
+              label="累计训练时长" icon="clock" to="/member/checkins"
               :value="dashboard.stats.trainingMinutes"
               suffix="分钟"
               hint="全部打卡累计分钟数"
@@ -172,73 +172,49 @@ onBeforeUnmount(() => {
 
         <el-row :gutter="16">
           <el-col :xs="24" :lg="14">
-            <el-card shadow="never" class="mb-16">
+            <el-card shadow="never" class="mb-16 pass-card" :class="{ active: card }">
               <template #header>
                 <div class="card-head">
                   <span>我的会员卡</span>
                   <el-button link type="primary" @click="goCards">查看全部会员卡</el-button>
                 </div>
               </template>
-              <el-descriptions v-if="dashboard.activeCard" :column="isNarrow ? 1 : 2" border>
-                <el-descriptions-item label="卡号">
-                  {{ dashboard.activeCard.cardNo }}
-                </el-descriptions-item>
-                <el-descriptions-item label="套餐">
-                  {{ dashboard.activeCard.planName }}
-                </el-descriptions-item>
-                <el-descriptions-item label="类型">
-                  {{ CARD_TYPE[dashboard.activeCard.cardType] || dashboard.activeCard.cardType }}
-                </el-descriptions-item>
-                <el-descriptions-item label="状态">
-                  <StatusBadge kind="card" :status="dashboard.activeCard.status" />
-                </el-descriptions-item>
-                <el-descriptions-item label="有效期">
-                  {{ dashboard.activeCard.startDate }} 至 {{ dashboard.activeCard.endDate }}
-                </el-descriptions-item>
-                <el-descriptions-item label="剩余次数">
-                  <template v-if="dashboard.activeCard.cardType === 'SESSION'">
-                    {{ dashboard.activeCard.remainingSessions }} / {{ dashboard.activeCard.totalSessions }} 次
-                  </template>
-                  <template v-else>期限卡不限次数</template>
-                </el-descriptions-item>
-                <el-descriptions-item label="购卡金额" :span="isNarrow ? 1 : 2">
-                  {{ formatCurrency(dashboard.activeCard.paidAmount, 2) }}
-                </el-descriptions-item>
-              </el-descriptions>
+              <div v-if="card" class="pass-details">
+                <div class="pass-heading">
+                  <h3>{{ card.planName }}</h3>
+                  <StatusBadge kind="card" :status="card.status" />
+                </div>
+                <div class="pass-number">卡号　{{ card.cardNo }}</div>
+                <div class="pass-features">
+                  <span>{{ CARD_TYPE[card.cardType] || card.cardType }}</span>
+                  <span v-if="card.cardType === 'SESSION'">剩余 {{ card.remainingSessions }} / {{ card.totalSessions }} 次</span>
+                  <span v-else>不限次数</span>
+                  <span>购卡金额 {{ formatCurrency(card.paidAmount, 2) }}</span>
+                </div>
+                <div class="pass-dates">有效期　{{ card.startDate }} 至 {{ card.endDate }}</div>
+              </div>
               <EmptyState v-else title="暂无有效会员卡" description="购买会员卡后即可预约课程与健身打卡">
                 <el-button type="primary" @click="goCards">去购买会员卡</el-button>
               </EmptyState>
             </el-card>
           </el-col>
           <el-col :xs="24" :lg="10">
-            <el-card shadow="never" class="mb-16">
+            <el-card shadow="never" class="mb-16 next-card">
               <template #header>
                 <div class="card-head">
                   <span>下次预约</span>
                   <el-button link type="primary" @click="goBookings">全部预约</el-button>
                 </div>
               </template>
-              <el-descriptions v-if="dashboard.nextBooking" :column="1" border>
-                <el-descriptions-item label="项目">
-                  {{ dashboard.nextBooking.itemName }}
-                </el-descriptions-item>
-                <el-descriptions-item label="类型">
-                  {{ typeLabel(dashboard.nextBooking.type) }}
-                </el-descriptions-item>
-                <el-descriptions-item label="时间">
-                  {{ formatDate(dashboard.nextBooking.startTime) }}
-                  {{ formatTimeRange(dashboard.nextBooking.startTime, dashboard.nextBooking.endTime) }}
-                </el-descriptions-item>
-                <el-descriptions-item label="教练">
-                  {{ dashboard.nextBooking.coachName || '—' }}
-                </el-descriptions-item>
-                <el-descriptions-item label="场地">
-                  {{ dashboard.nextBooking.venueName || '—' }}
-                </el-descriptions-item>
-                <el-descriptions-item label="状态">
-                  <StatusBadge kind="booking" :status="dashboard.nextBooking.status" />
-                </el-descriptions-item>
-              </el-descriptions>
+              <div v-if="next" class="next-session">
+                <div class="pass-heading">
+                  <h3>{{ next.itemName }}</h3>
+                  <StatusBadge kind="booking" :status="next.status" />
+                </div>
+                <p><AppIcon name="calendar-time" />{{ formatDate(next.startTime) }}　{{ formatTimeRange(next.startTime, next.endTime) }}</p>
+                <p><AppIcon name="user-star" />{{ next.coachName || '待定' }} · {{ typeLabel(next.type) }}</p>
+                <p><AppIcon name="map-pin" />{{ next.venueName || '待定' }}</p>
+              </div>
               <EmptyState v-else title="暂无即将开始的预约" description="去挑选一节适合你的课程吧">
                 <el-button type="primary" @click="goClasses">去预约课程</el-button>
               </EmptyState>
@@ -391,6 +367,24 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.pass-card, .next-card { height:calc(100% - 16px); }
+.page .pass-card.active {
+  --el-card-border-color:#1f453b;
+  background:linear-gradient(105deg,#102720 0%,#112b25ed 52%,#0d211e75),url('/training.png') center 40% / cover;
+  color:#fff;
+}
+.pass-card.active :deep(.el-card__header) { border-bottom-color:#ffffff21; }
+.page .pass-card.active .card-head { color:white; }
+.pass-card.active .el-button { color:var(--volt); }
+.pass-heading { display:flex; align-items:center; gap:12px; }
+.pass-heading h3 { font-size:22px; margin:0; }
+.pass-number { color:#d8e6de; margin:8px 0 20px; font-size:13px; letter-spacing:.06em; }
+.pass-features { display:flex; flex-wrap:wrap; gap:8px; }
+.pass-features span { background:#ffffff1a; border-radius:6px; padding:5px 9px; font-size:13px; }
+.pass-dates { margin-top:18px; color:var(--volt); font-size:13px; }
+.next-session p { display:flex; align-items:center; gap:10px; margin:16px 0 0; }
+.next-session p svg { color:var(--green); }
+
 .card-head {
   display: flex;
   align-items: center;

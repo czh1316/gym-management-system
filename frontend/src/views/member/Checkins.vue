@@ -266,14 +266,14 @@ onMounted(loadAll)
     <div v-loading="dashboardLoading" class="stats-wrap mb-16">
       <el-row v-if="dashboard" :gutter="16">
         <el-col :xs="12" :sm="12" :md="6">
-          <StatCard label="累计打卡" :value="dashboard.stats.totalCheckins" suffix="次" hint="全部已记录的打卡" />
+          <StatCard label="累计打卡" icon="fingerprint" :value="dashboard.stats.totalCheckins" suffix="次" hint="全部已记录的打卡" />
         </el-col>
         <el-col :xs="12" :sm="12" :md="6">
-          <StatCard label="本月打卡" :value="dashboard.stats.monthCheckins" suffix="次" hint="本月已完成的打卡" />
+          <StatCard label="本月打卡" icon="calendar-check" :value="dashboard.stats.monthCheckins" suffix="次" hint="本月已完成的打卡" />
         </el-col>
         <el-col :xs="12" :sm="12" :md="6">
           <StatCard
-            label="累计训练时长"
+            label="累计训练时长" icon="clock"
             :value="dashboard.stats.trainingMinutes"
             suffix="分钟"
             hint="全部打卡累计分钟数"
@@ -281,7 +281,7 @@ onMounted(loadAll)
         </el-col>
         <el-col :xs="12" :sm="12" :md="6">
           <StatCard
-            label="连续打卡"
+            label="连续打卡" icon="activity"
             :value="dashboard.stats.streakDays"
             suffix="天"
             hint="截至今天 / 昨天的连续打卡"

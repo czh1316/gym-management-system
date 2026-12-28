@@ -81,7 +81,7 @@ onMounted(load)
         <el-row :gutter="16" style="row-gap: 16px" class="mb-16">
           <el-col :xs="12" :sm="12" :lg="6">
             <StatCard
-              label="当前会员数"
+              label="当前会员数" icon="users"
               :value="formatNumber(overview.totalMembers)"
               suffix="人"
               :hint="`活跃会员 ${overview.activeMembers} 人`"
@@ -89,7 +89,7 @@ onMounted(load)
           </el-col>
           <el-col :xs="12" :sm="12" :lg="6">
             <StatCard
-              label="新增会员"
+              label="新增会员" icon="user"
               :value="formatNumber(overview.newMembers)"
               suffix="人"
               hint="按入会日期统计"
@@ -97,7 +97,7 @@ onMounted(load)
           </el-col>
           <el-col :xs="12" :sm="12" :lg="6">
             <StatCard
-              label="打卡人次"
+              label="打卡人次" icon="fingerprint"
               :value="formatNumber(overview.totalCheckins)"
               suffix="人次"
               :hint="`平均时长 ${overview.avgDuration} 分钟`"
@@ -105,7 +105,7 @@ onMounted(load)
           </el-col>
           <el-col :xs="12" :sm="12" :lg="6">
             <StatCard
-              label="区间出勤率"
+              label="区间出勤率" icon="activity"
               :value="Number(overview.attendanceRate ?? 0).toFixed(1)"
               suffix="%"
               :hint="`到店 ${overview.uniqueAttendees} 人 / 活跃 ${overview.activeMembers} 人`"
@@ -116,7 +116,7 @@ onMounted(load)
         <el-row :gutter="16" style="row-gap: 16px" class="mb-16">
           <el-col :xs="12" :sm="12" :lg="6">
             <StatCard
-              label="有效预约"
+              label="有效预约" icon="calendar-check"
               :value="formatNumber(overview.totalBookings)"
               suffix="次"
               :hint="`团课 ${overview.classBookings} 次 · 私教 ${overview.coachBookings} 次`"
@@ -124,7 +124,7 @@ onMounted(load)
           </el-col>
           <el-col :xs="12" :sm="12" :lg="6">
             <StatCard
-              label="区间收入"
+              label="区间收入" icon="wallet"
               prefix="¥"
               :value="formatNumber(overview.income)"
               hint="区间内已支付订单金额"
@@ -132,7 +132,7 @@ onMounted(load)
           </el-col>
           <el-col :xs="12" :sm="12" :lg="6">
             <StatCard
-              label="区间支出"
+              label="区间支出" icon="receipt-2"
               prefix="¥"
               :value="formatNumber(overview.expense)"
               hint="区间内支出记录合计"
@@ -140,7 +140,7 @@ onMounted(load)
           </el-col>
           <el-col :xs="12" :sm="12" :lg="6">
             <StatCard
-              label="区间利润"
+              label="区间利润" icon="trending-up"
               prefix="¥"
               :value="formatNumber(overview.profit)"
               :hint="`利润率 ${profitMargin}`"

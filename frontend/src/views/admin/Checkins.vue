@@ -133,11 +133,11 @@ onMounted(() => {
       </el-alert>
 
       <div v-if="summary" class="stat-row">
-        <StatCard label="今日打卡" :value="formatNumber(s.todayCount)" suffix="次" hint="今日 00:00 起" />
-        <StatCard label="近 7 天打卡" :value="formatNumber(s.weekCount)" suffix="次" hint="含今日，近 7 天" />
-        <StatCard label="本月打卡" :value="formatNumber(s.monthCount)" suffix="次" hint="本月 1 日起" />
-        <StatCard label="平均时长" :value="s.avgDuration ?? 0" suffix="分钟" hint="全部打卡平均时长" />
-        <StatCard label="打卡会员数" :value="formatNumber(s.uniqueMembers)" suffix="人" hint="累计去重打卡会员" />
+        <StatCard label="今日打卡" icon="activity" :value="formatNumber(s.todayCount)" suffix="次" hint="今日 00:00 起" />
+        <StatCard label="近 7 天打卡" icon="calendar-week" :value="formatNumber(s.weekCount)" suffix="次" hint="含今日，近 7 天" />
+        <StatCard label="本月打卡" icon="calendar-check" :value="formatNumber(s.monthCount)" suffix="次" hint="本月 1 日起" />
+        <StatCard label="平均时长" icon="clock" :value="s.avgDuration ?? 0" suffix="分钟" hint="全部打卡平均时长" />
+        <StatCard label="打卡会员数" icon="users" :value="formatNumber(s.uniqueMembers)" suffix="人" hint="累计去重打卡会员" />
       </div>
 
       <EmptyState

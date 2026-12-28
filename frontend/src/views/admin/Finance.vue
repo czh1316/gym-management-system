@@ -176,7 +176,7 @@ onMounted(refreshAll)
         <el-row :gutter="16" style="row-gap: 16px" class="mb-16">
           <el-col :xs="24" :sm="8">
             <StatCard
-              label="本月收入"
+              label="本月收入" icon="wallet"
               prefix="¥"
               :value="formatNumber(s.income)"
               :hint="`共 ${s.incomeCount ?? 0} 笔收入`"
@@ -184,7 +184,7 @@ onMounted(refreshAll)
           </el-col>
           <el-col :xs="24" :sm="8">
             <StatCard
-              label="本月支出"
+              label="本月支出" icon="receipt-2"
               prefix="¥"
               :value="formatNumber(s.expense)"
               :hint="`共 ${s.expenseCount ?? 0} 笔支出`"
@@ -192,7 +192,7 @@ onMounted(refreshAll)
           </el-col>
           <el-col :xs="24" :sm="8">
             <StatCard
-              label="本月利润"
+              label="本月利润" icon="trending-up"
               prefix="¥"
               :value="formatNumber(s.profit)"
               :hint="`统计月份 ${s.month || '—'} · 收入 − 支出`"

@@ -1,4 +1,5 @@
 <script setup>
+import AuthLayout from '@/layouts/AuthLayout.vue'
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -91,10 +92,10 @@ async function submit() {
 </script>
 
 <template>
-  <div class="register-page">
-    <el-card class="register-card">
-      <h2 class="register-title">注册会员账号</h2>
-      <p class="register-subtitle">账号、姓名和密码由你自己设定，注册后自动登录</p>
+  <AuthLayout class="register-page">
+    <section class="auth-card register-card">
+      <h2 class="register-title auth-title">注册会员账号</h2>
+      <p class="register-subtitle auth-subtitle">填写个人信息，注册成功后将自动登录。</p>
 
       <el-form
         ref="formRef"
@@ -164,12 +165,12 @@ async function submit() {
           </el-col>
         </el-row>
 
-        <div v-if="error" class="register-error">{{ error }}</div>
+        <div v-if="error" role="alert" class="register-error auth-error">{{ error }}</div>
 
         <el-button
           type="primary"
           size="large"
-          class="register-button"
+          class="register-button auth-submit"
           native-type="submit"
           :loading="loading"
         >
@@ -177,88 +178,11 @@ async function submit() {
         </el-button>
       </el-form>
 
-      <div class="register-login">
+      <div class="register-login auth-switch">
         <span>已有账号？</span>
         <router-link to="/login">返回登录</router-link>
       </div>
       <p class="register-note">管理员、教练账号由后台创建；会员可自助注册。</p>
-    </el-card>
-    <div class="register-foot">© 2026 健身房管理系统 · 数据驱动智能健身俱乐部管理系统</div>
-  </div>
+    </section>
+  </AuthLayout>
 </template>
-
-<style scoped>
-.register-page {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: #f0f2f5;
-}
-.register-card {
-  width: 460px;
-  max-width: 100%;
-}
-.register-card :deep(.el-card__body) {
-  padding: 26px 32px 22px;
-}
-.register-title {
-  margin: 0 0 6px;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.5;
-  text-align: center;
-  color: #303133;
-}
-.register-subtitle {
-  margin: 0 0 16px;
-  font-size: 13px;
-  color: #909399;
-  text-align: center;
-}
-.register-form :deep(.el-form-item) {
-  margin-bottom: 14px;
-}
-.register-form :deep(.el-form-item__label) {
-  margin-bottom: 4px;
-  line-height: 20px;
-}
-.register-error {
-  margin: -2px 0 10px;
-  font-size: 13px;
-  line-height: 1.5;
-  color: #f56c6c;
-}
-.register-button {
-  width: 100%;
-}
-.register-login {
-  margin-top: 14px;
-  font-size: 13px;
-  color: #909399;
-  text-align: center;
-}
-.register-login a {
-  color: #409eff;
-  text-decoration: none;
-}
-.register-login a:hover {
-  text-decoration: underline;
-}
-.register-note {
-  margin: 12px 0 0;
-  padding-top: 12px;
-  border-top: 1px solid #ebeef5;
-  font-size: 12px;
-  line-height: 1.6;
-  color: #a8abb2;
-  text-align: center;
-}
-.register-foot {
-  margin-top: 16px;
-  font-size: 12px;
-  color: #909399;
-}
-</style>
