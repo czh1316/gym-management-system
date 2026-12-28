@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1037" viewBox="0 0 1440 1037" role="img" aria-labelledby="title description">
+<title id="title">健身俱乐部管理系统项目进度甘特图</title><desc id="description">从第一个工作日开始，每个工作日按八个学时划分。黑色条为关键任务，斜纹条为非关键任务，每日结束时分别交付 V1、V2、V3、V4。</desc>
+<rect x="0" y="0" width="1440" height="1037" fill="#fff"/>
+<rect x="9" y="6" width="1402" height="1021" fill="white" stroke="black" stroke-width="3"/>
+<text x="150.0" y="72" font-family="SimSun, STSong, Times New Roman, serif" font-size="36" font-weight="bold" text-anchor="middle" fill="black">开发任务</text>
+<path d="M291 61 H1411" fill="none" stroke="black" stroke-width="2" stroke-linejoin="miter"/>
+<path d="M326 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M361 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M396 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M431 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M466 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M501 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M536 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M606 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M641 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M676 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M711 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M746 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M781 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M816 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M886 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M921 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M956 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M991 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M1026 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M1061 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M1096 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M1166 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M1201 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M1236 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M1271 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M1306 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M1341 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<path d="M1376 61 V960" stroke="#999" stroke-width="1.1" fill="none"/>
+<text x="431" y="45" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="bold" text-anchor="middle" fill="black">第 1 个工作日</text>
+<text x="308.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">1</text>
+<text x="343.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">2</text>
+<text x="378.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">3</text>
+<text x="413.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">4</text>
+<text x="448.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">5</text>
+<text x="483.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">6</text>
+<text x="518.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">7</text>
+<text x="553.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">8</text>
+<path d="M291 6 V1027" fill="none" stroke="black" stroke-width="3" stroke-linejoin="miter"/>
+<text x="711" y="45" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="bold" text-anchor="middle" fill="black">第 2 个工作日</text>
+<text x="588.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">1</text>
+<text x="623.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">2</text>
+<text x="658.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">3</text>
+<text x="693.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">4</text>
+<text x="728.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">5</text>
+<text x="763.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">6</text>
+<text x="798.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">7</text>
+<text x="833.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">8</text>
+<path d="M571 6 V1027" fill="none" stroke="black" stroke-width="3" stroke-linejoin="miter"/>
+<text x="991" y="45" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="bold" text-anchor="middle" fill="black">第 3 个工作日</text>
+<text x="868.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">1</text>
+<text x="903.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">2</text>
+<text x="938.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">3</text>
+<text x="973.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">4</text>
+<text x="1008.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">5</text>
+<text x="1043.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">6</text>
+<text x="1078.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">7</text>
+<text x="1113.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">8</text>
+<path d="M851 6 V1027" fill="none" stroke="black" stroke-width="3" stroke-linejoin="miter"/>
+<text x="1271" y="45" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="bold" text-anchor="middle" fill="black">第 4 个工作日</text>
+<text x="1148.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">1</text>
+<text x="1183.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">2</text>
+<text x="1218.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">3</text>
+<text x="1253.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">4</text>
+<text x="1288.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">5</text>
+<text x="1323.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">6</text>
+<text x="1358.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">7</text>
+<text x="1393.5" y="98" font-family="SimSun, STSong, Times New Roman, serif" font-size="32" font-weight="normal" text-anchor="middle" fill="black">8</text>
+<path d="M1131 6 V1027" fill="none" stroke="black" stroke-width="3" stroke-linejoin="miter"/>
+<path d="M9 112 H1411" fill="none" stroke="black" stroke-width="2.9" stroke-linejoin="miter"/>
+<path d="M9 165 H1411" stroke="#999" stroke-width="1.15" fill="none"/>
+<path d="M9 218 H1411" stroke="#999" stroke-width="1.15" fill="none"/>
+<path d="M9 271 H1411" stroke="#999" stroke-width="1.15" fill="none"/>
+<path d="M9 324 H1411" fill="none" stroke="black" stroke-width="2.9" stroke-linejoin="miter"/>
+<path d="M9 377 H1411" stroke="#999" stroke-width="1.15" fill="none"/>
+<path d="M9 430 H1411" stroke="#999" stroke-width="1.15" fill="none"/>
+<path d="M9 483 H1411" stroke="#999" stroke-width="1.15" fill="none"/>
+<path d="M9 536 H1411" fill="none" stroke="black" stroke-width="2.9" stroke-linejoin="miter"/>
+<path d="M9 589 H1411" stroke="#999" stroke-width="1.15" fill="none"/>
+<path d="M9 642 H1411" stroke="#999" stroke-width="1.15" fill="none"/>
+<path d="M9 695 H1411" stroke="#999" stroke-width="1.15" fill="none"/>
+<path d="M9 748 H1411" fill="none" stroke="black" stroke-width="2.9" stroke-linejoin="miter"/>
+<path d="M9 801 H1411" stroke="#999" stroke-width="1.15" fill="none"/>
+<path d="M9 854 H1411" stroke="#999" stroke-width="1.15" fill="none"/>
+<path d="M9 907 H1411" stroke="#999" stroke-width="1.15" fill="none"/>
+<path d="M9 960 H1411" fill="none" stroke="black" stroke-width="2.9" stroke-linejoin="miter"/>
+<g id="bar-A" data-first="1" data-last="2" data-type="critical">
+<text x="38" y="150" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="bold" text-anchor="middle" fill="black">A</text>
+<text x="75" y="150" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="normal" text-anchor="start" fill="black">需求与接口</text>
+<rect x="291" y="124" width="70" height="29" fill="black" stroke="black" stroke-width="0"/>
+</g>
+<g id="bar-B" data-first="3" data-last="5" data-type="critical">
+<text x="38" y="203" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="bold" text-anchor="middle" fill="black">B</text>
+<text x="75" y="203" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="normal" text-anchor="start" fill="black">登录与档案</text>
+<rect x="361" y="177" width="105" height="29" fill="black" stroke="black" stroke-width="0"/>
+</g>
+<g id="bar-C" data-first="6" data-last="7" data-type="critical">
+<text x="38" y="256" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="bold" text-anchor="middle" fill="black">C</text>
+<text x="75" y="256" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="normal" text-anchor="start" fill="black">缴费与开卡</text>
+<rect x="466" y="230" width="70" height="29" fill="black" stroke="black" stroke-width="0"/>
+</g>
+<g id="bar-D" data-first="8" data-last="8" data-type="critical">
+<text x="38" y="309" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="bold" text-anchor="middle" fill="black">D</text>
+<text x="75" y="309" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="normal" text-anchor="start" fill="black">V1 验收</text>
+<rect x="536" y="283" width="35" height="29" fill="black" stroke="black" stroke-width="0"/>
+</g>
+<g id="bar-E" data-first="3" data-last="7" data-type="parallel">
+<text x="38" y="362" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="bold" text-anchor="middle" fill="black">E</text>
+<text x="75" y="362" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="normal" text-anchor="start" fill="black">排课规则</text>
+<rect x="361" y="336" width="175" height="29" fill="white" stroke="black" stroke-width="2.8"/>
+<path d="M361 341 L366 336" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M361 354 L379 336" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M363 365 L392 336" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M376 365 L405 336" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M389 365 L418 336" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M402 365 L431 336" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M415 365 L444 336" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M428 365 L457 336" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M441 365 L470 336" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M454 365 L483 336" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M467 365 L496 336" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M480 365 L509 336" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M493 365 L522 336" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M506 365 L535 336" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M519 365 L536 348" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M532 365 L536 361" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+</g>
+<g id="bar-F" data-first="9" data-last="11" data-type="critical">
+<text x="38" y="415" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="bold" text-anchor="middle" fill="black">F</text>
+<text x="75" y="415" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="normal" text-anchor="start" fill="black">排课与预约</text>
+<rect x="571" y="389" width="105" height="29" fill="black" stroke="black" stroke-width="0"/>
+</g>
+<g id="bar-G" data-first="12" data-last="14" data-type="critical">
+<text x="38" y="468" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="bold" text-anchor="middle" fill="black">G</text>
+<text x="75" y="468" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="normal" text-anchor="start" fill="black">冲突与取消</text>
+<rect x="676" y="442" width="105" height="29" fill="black" stroke="black" stroke-width="0"/>
+</g>
+<g id="bar-H" data-first="15" data-last="16" data-type="critical">
+<text x="38" y="521" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="bold" text-anchor="middle" fill="black">H</text>
+<text x="75" y="521" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="normal" text-anchor="start" fill="black">V2 验收</text>
+<rect x="781" y="495" width="70" height="29" fill="black" stroke="black" stroke-width="0"/>
+</g>
+<g id="bar-I" data-first="9" data-last="14" data-type="parallel">
+<text x="38" y="574" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="bold" text-anchor="middle" fill="black">I</text>
+<text x="75" y="574" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="normal" text-anchor="start" fill="black">打卡与器械</text>
+<rect x="571" y="548" width="210" height="29" fill="white" stroke="black" stroke-width="2.8"/>
+<path d="M571 553 L576 548" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M571 566 L589 548" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M573 577 L602 548" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M586 577 L615 548" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M599 577 L628 548" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M612 577 L641 548" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M625 577 L654 548" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M638 577 L667 548" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M651 577 L680 548" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M664 577 L693 548" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M677 577 L706 548" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M690 577 L719 548" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M703 577 L732 548" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M716 577 L745 548" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M729 577 L758 548" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M742 577 L771 548" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M755 577 L781 551" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M768 577 L781 564" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+</g>
+<g id="bar-J" data-first="17" data-last="19" data-type="critical">
+<text x="38" y="627" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="bold" text-anchor="middle" fill="black">J</text>
+<text x="75" y="627" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="normal" text-anchor="start" fill="black">训练记录</text>
+<rect x="851" y="601" width="105" height="29" fill="black" stroke="black" stroke-width="0"/>
+</g>
+<g id="bar-K" data-first="20" data-last="22" data-type="critical">
+<text x="38" y="680" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="bold" text-anchor="middle" fill="black">K</text>
+<text x="75" y="680" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="normal" text-anchor="start" fill="black">教练工作台</text>
+<rect x="956" y="654" width="105" height="29" fill="black" stroke="black" stroke-width="0"/>
+</g>
+<g id="bar-L" data-first="23" data-last="24" data-type="critical">
+<text x="38" y="733" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="bold" text-anchor="middle" fill="black">L</text>
+<text x="75" y="733" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="normal" text-anchor="start" fill="black">V3 验收</text>
+<rect x="1061" y="707" width="70" height="29" fill="black" stroke="black" stroke-width="0"/>
+</g>
+<g id="bar-M" data-first="17" data-last="22" data-type="parallel">
+<text x="38" y="786" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="bold" text-anchor="middle" fill="black">M</text>
+<text x="75" y="786" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="normal" text-anchor="start" fill="black">支出与统计</text>
+<rect x="851" y="760" width="210" height="29" fill="white" stroke="black" stroke-width="2.8"/>
+<path d="M851 765 L856 760" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M851 778 L869 760" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M853 789 L882 760" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M866 789 L895 760" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M879 789 L908 760" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M892 789 L921 760" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M905 789 L934 760" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M918 789 L947 760" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M931 789 L960 760" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M944 789 L973 760" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M957 789 L986 760" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M970 789 L999 760" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M983 789 L1012 760" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M996 789 L1025 760" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M1009 789 L1038 760" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M1022 789 L1051 760" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M1035 789 L1061 763" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+<path d="M1048 789 L1061 776" fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter"/>
+</g>
+<g id="bar-N" data-first="25" data-last="28" data-type="critical">
+<text x="38" y="839" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="bold" text-anchor="middle" fill="black">N</text>
+<text x="75" y="839" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="normal" text-anchor="start" fill="black">运营看板</text>
+<rect x="1131" y="813" width="140" height="29" fill="black" stroke="black" stroke-width="0"/>
+</g>
+<g id="bar-O" data-first="29" data-last="30" data-type="critical">
+<text x="38" y="892" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="bold" text-anchor="middle" fill="black">O</text>
+<text x="75" y="892" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="normal" text-anchor="start" fill="black">系统测试</text>
+<rect x="1271" y="866" width="70" height="29" fill="black" stroke="black" stroke-width="0"/>
+</g>
+<g id="bar-P" data-first="31" data-last="32" data-type="critical">
+<text x="38" y="945" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="bold" text-anchor="middle" fill="black">P</text>
+<text x="75" y="945" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="normal" text-anchor="start" fill="black">V4 部署验收</text>
+<rect x="1341" y="919" width="70" height="29" fill="black" stroke="black" stroke-width="0"/>
+</g>
+<text x="150.0" y="1006" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="bold" text-anchor="middle" fill="black">版本交付</text>
+<text x="484" y="1006" font-family="SimSun, STSong, Times New Roman, serif" font-size="36" font-weight="bold" text-anchor="middle" fill="black">V1</text>
+<path d="M519 994 H555" fill="none" stroke="black" stroke-width="2.6" stroke-linejoin="miter"/>
+<path d="M571 978 L587 994 L571 1010 L555 994 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+<text x="764" y="1006" font-family="SimSun, STSong, Times New Roman, serif" font-size="36" font-weight="bold" text-anchor="middle" fill="black">V2</text>
+<path d="M799 994 H835" fill="none" stroke="black" stroke-width="2.6" stroke-linejoin="miter"/>
+<path d="M851 978 L867 994 L851 1010 L835 994 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+<text x="1044" y="1006" font-family="SimSun, STSong, Times New Roman, serif" font-size="36" font-weight="bold" text-anchor="middle" fill="black">V3</text>
+<path d="M1079 994 H1115" fill="none" stroke="black" stroke-width="2.6" stroke-linejoin="miter"/>
+<path d="M1131 978 L1147 994 L1131 1010 L1115 994 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+<text x="1324" y="1006" font-family="SimSun, STSong, Times New Roman, serif" font-size="36" font-weight="bold" text-anchor="middle" fill="black">V4</text>
+<path d="M1359 994 H1395" fill="none" stroke="black" stroke-width="2.6" stroke-linejoin="miter"/>
+<path d="M1411 978 L1427 994 L1411 1010 L1395 994 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</svg>

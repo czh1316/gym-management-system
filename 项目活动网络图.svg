@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1450" height="935" viewBox="0 0 1450 935" role="img" aria-labelledby="title description">
+<title id="title">健身俱乐部管理系统活动网络图</title><desc id="description">每个方框标注任务编号、内容和工期。粗线为关键路径 A、B、C、D、F、G、H、J、K、L、N、O、P。细线连接并行活动 E、I、M。</desc>
+<rect x="0" y="0" width="1450" height="935" fill="#fff"/>
+<g id="task-A" aria-label="A 需求与接口 2学时">
+<rect x="160" y="11" width="252" height="98" fill="white" stroke="black" stroke-width="5"/>
+<text x="286" y="55" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="normal" text-anchor="middle" fill="black">A  需求与接口</text>
+<text x="286" y="93" font-family="SimSun, STSong, Times New Roman, serif" font-size="31" font-weight="normal" text-anchor="middle" fill="black">2 学时</text>
+</g>
+<g id="task-B" aria-label="B 登录与档案 3学时">
+<rect x="470" y="11" width="252" height="98" fill="white" stroke="black" stroke-width="5"/>
+<text x="596" y="55" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="normal" text-anchor="middle" fill="black">B  登录与档案</text>
+<text x="596" y="93" font-family="SimSun, STSong, Times New Roman, serif" font-size="31" font-weight="normal" text-anchor="middle" fill="black">3 学时</text>
+</g>
+<g id="task-C" aria-label="C 缴费与开卡 2学时">
+<rect x="780" y="11" width="252" height="98" fill="white" stroke="black" stroke-width="5"/>
+<text x="906" y="55" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="normal" text-anchor="middle" fill="black">C  缴费与开卡</text>
+<text x="906" y="93" font-family="SimSun, STSong, Times New Roman, serif" font-size="31" font-weight="normal" text-anchor="middle" fill="black">2 学时</text>
+</g>
+<g id="task-D" aria-label="D V1 验收 1学时">
+<rect x="1090" y="11" width="252" height="98" fill="white" stroke="black" stroke-width="5"/>
+<text x="1216" y="55" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="normal" text-anchor="middle" fill="black">D  V1 验收</text>
+<text x="1216" y="93" font-family="SimSun, STSong, Times New Roman, serif" font-size="31" font-weight="normal" text-anchor="middle" fill="black">1 学时</text>
+</g>
+<g id="task-E" aria-label="E 排课规则 5学时">
+<rect x="652" y="146" width="252" height="98" fill="white" stroke="black" stroke-width="2.8"/>
+<text x="778" y="190" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="normal" text-anchor="middle" fill="black">E  排课规则</text>
+<text x="778" y="228" font-family="SimSun, STSong, Times New Roman, serif" font-size="31" font-weight="normal" text-anchor="middle" fill="black">5 学时</text>
+</g>
+<g id="task-F" aria-label="F 排课与预约 3学时">
+<rect x="1090" y="281" width="252" height="98" fill="white" stroke="black" stroke-width="5"/>
+<text x="1216" y="325" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="normal" text-anchor="middle" fill="black">F  排课与预约</text>
+<text x="1216" y="363" font-family="SimSun, STSong, Times New Roman, serif" font-size="31" font-weight="normal" text-anchor="middle" fill="black">3 学时</text>
+</g>
+<g id="task-G" aria-label="G 冲突与取消 3学时">
+<rect x="652" y="281" width="252" height="98" fill="white" stroke="black" stroke-width="5"/>
+<text x="778" y="325" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="normal" text-anchor="middle" fill="black">G  冲突与取消</text>
+<text x="778" y="363" font-family="SimSun, STSong, Times New Roman, serif" font-size="31" font-weight="normal" text-anchor="middle" fill="black">3 学时</text>
+</g>
+<g id="task-H" aria-label="H V2 验收 2学时">
+<rect x="214" y="281" width="252" height="98" fill="white" stroke="black" stroke-width="5"/>
+<text x="340" y="325" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="normal" text-anchor="middle" fill="black">H  V2 验收</text>
+<text x="340" y="363" font-family="SimSun, STSong, Times New Roman, serif" font-size="31" font-weight="normal" text-anchor="middle" fill="black">2 学时</text>
+</g>
+<g id="task-I" aria-label="I 打卡与器械 6学时">
+<rect x="652" y="416" width="252" height="98" fill="white" stroke="black" stroke-width="2.8"/>
+<text x="778" y="460" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="normal" text-anchor="middle" fill="black">I  打卡与器械</text>
+<text x="778" y="498" font-family="SimSun, STSong, Times New Roman, serif" font-size="31" font-weight="normal" text-anchor="middle" fill="black">6 学时</text>
+</g>
+<g id="task-J" aria-label="J 训练记录 3学时">
+<rect x="214" y="551" width="252" height="98" fill="white" stroke="black" stroke-width="5"/>
+<text x="340" y="595" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="normal" text-anchor="middle" fill="black">J  训练记录</text>
+<text x="340" y="633" font-family="SimSun, STSong, Times New Roman, serif" font-size="31" font-weight="normal" text-anchor="middle" fill="black">3 学时</text>
+</g>
+<g id="task-K" aria-label="K 教练工作台 3学时">
+<rect x="652" y="551" width="252" height="98" fill="white" stroke="black" stroke-width="5"/>
+<text x="778" y="595" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="normal" text-anchor="middle" fill="black">K  教练工作台</text>
+<text x="778" y="633" font-family="SimSun, STSong, Times New Roman, serif" font-size="31" font-weight="normal" text-anchor="middle" fill="black">3 学时</text>
+</g>
+<g id="task-L" aria-label="L V3 验收 2学时">
+<rect x="1090" y="551" width="252" height="98" fill="white" stroke="black" stroke-width="5"/>
+<text x="1216" y="595" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="normal" text-anchor="middle" fill="black">L  V3 验收</text>
+<text x="1216" y="633" font-family="SimSun, STSong, Times New Roman, serif" font-size="31" font-weight="normal" text-anchor="middle" fill="black">2 学时</text>
+</g>
+<g id="task-M" aria-label="M 支出与统计 6学时">
+<rect x="652" y="686" width="252" height="98" fill="white" stroke="black" stroke-width="2.8"/>
+<text x="778" y="730" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="normal" text-anchor="middle" fill="black">M  支出与统计</text>
+<text x="778" y="768" font-family="SimSun, STSong, Times New Roman, serif" font-size="31" font-weight="normal" text-anchor="middle" fill="black">6 学时</text>
+</g>
+<g id="task-N" aria-label="N 运营看板 4学时">
+<rect x="1090" y="821" width="252" height="98" fill="white" stroke="black" stroke-width="5"/>
+<text x="1216" y="865" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="normal" text-anchor="middle" fill="black">N  运营看板</text>
+<text x="1216" y="903" font-family="SimSun, STSong, Times New Roman, serif" font-size="31" font-weight="normal" text-anchor="middle" fill="black">4 学时</text>
+</g>
+<g id="task-O" aria-label="O 系统测试 2学时">
+<rect x="652" y="821" width="252" height="98" fill="white" stroke="black" stroke-width="5"/>
+<text x="778" y="865" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="normal" text-anchor="middle" fill="black">O  系统测试</text>
+<text x="778" y="903" font-family="SimSun, STSong, Times New Roman, serif" font-size="31" font-weight="normal" text-anchor="middle" fill="black">2 学时</text>
+</g>
+<g id="task-P" aria-label="P V4 部署验收 2学时">
+<rect x="214" y="821" width="252" height="98" fill="white" stroke="black" stroke-width="5"/>
+<text x="340" y="865" font-family="SimSun, STSong, Times New Roman, serif" font-size="35" font-weight="normal" text-anchor="middle" fill="black">P  V4 部署验收</text>
+<text x="340" y="903" font-family="SimSun, STSong, Times New Roman, serif" font-size="31" font-weight="normal" text-anchor="middle" fill="black">2 学时</text>
+</g>
+<g id="edge-AB" data-type="critical">
+<path d="M412 60 L452 60" fill="none" stroke="black" stroke-width="5.5" stroke-linejoin="miter"/>
+<path d="M470 60 L450 50 L450 70 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</g>
+<g id="edge-BC" data-type="critical">
+<path d="M722 60 L762 60" fill="none" stroke="black" stroke-width="5.5" stroke-linejoin="miter"/>
+<path d="M780 60 L760 50 L760 70 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</g>
+<g id="edge-CD" data-type="critical">
+<path d="M1032 60 L1072 60" fill="none" stroke="black" stroke-width="5.5" stroke-linejoin="miter"/>
+<path d="M1090 60 L1070 50 L1070 70 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</g>
+<g id="edge-AE" data-type="parallel">
+<path d="M286 109 L286 195 L636 195" fill="none" stroke="black" stroke-width="2.7" stroke-linejoin="miter"/>
+<path d="M652 195 L634 186 L634 204 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</g>
+<g id="edge-DF" data-type="critical">
+<path d="M1216 109 L1216 263" fill="none" stroke="black" stroke-width="5.5" stroke-linejoin="miter"/>
+<path d="M1216 281 L1226 261 L1206 261 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</g>
+<g id="edge-EF" data-type="parallel">
+<path d="M904 195 L1146 195 L1146 265" fill="none" stroke="black" stroke-width="2.7" stroke-linejoin="miter"/>
+<path d="M1146 281 L1155 263 L1137 263 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</g>
+<g id="edge-FG" data-type="critical">
+<path d="M1090 330 L922 330" fill="none" stroke="black" stroke-width="5.5" stroke-linejoin="miter"/>
+<path d="M904 330 L924 340 L924 320 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</g>
+<g id="edge-GH" data-type="critical">
+<path d="M652 330 L484 330" fill="none" stroke="black" stroke-width="5.5" stroke-linejoin="miter"/>
+<path d="M466 330 L486 340 L486 320 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</g>
+<g id="edge-DI" data-type="parallel">
+<path d="M1342 60 L1409 60 L1409 465 L920 465" fill="none" stroke="black" stroke-width="2.7" stroke-linejoin="miter"/>
+<path d="M904 465 L922 474 L922 456 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</g>
+<g id="edge-HJ" data-type="critical">
+<path d="M340 379 L340 533" fill="none" stroke="black" stroke-width="5.5" stroke-linejoin="miter"/>
+<path d="M340 551 L350 531 L330 531 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</g>
+<g id="edge-IJ" data-type="parallel">
+<path d="M652 465 L410 465 L410 535" fill="none" stroke="black" stroke-width="2.7" stroke-linejoin="miter"/>
+<path d="M410 551 L419 533 L401 533 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</g>
+<g id="edge-JK" data-type="critical">
+<path d="M466 600 L634 600" fill="none" stroke="black" stroke-width="5.5" stroke-linejoin="miter"/>
+<path d="M652 600 L632 590 L632 610 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</g>
+<g id="edge-KL" data-type="critical">
+<path d="M904 600 L1072 600" fill="none" stroke="black" stroke-width="5.5" stroke-linejoin="miter"/>
+<path d="M1090 600 L1070 590 L1070 610 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</g>
+<g id="edge-HM" data-type="parallel">
+<path d="M214 330 L90 330 L90 735 L636 735" fill="none" stroke="black" stroke-width="2.7" stroke-linejoin="miter"/>
+<path d="M652 735 L634 726 L634 744 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</g>
+<g id="edge-LN" data-type="critical">
+<path d="M1216 649 L1216 803" fill="none" stroke="black" stroke-width="5.5" stroke-linejoin="miter"/>
+<path d="M1216 821 L1226 801 L1206 801 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</g>
+<g id="edge-MN" data-type="parallel">
+<path d="M904 735 L1146 735 L1146 805" fill="none" stroke="black" stroke-width="2.7" stroke-linejoin="miter"/>
+<path d="M1146 821 L1155 803 L1137 803 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</g>
+<g id="edge-NO" data-type="critical">
+<path d="M1090 870 L922 870" fill="none" stroke="black" stroke-width="5.5" stroke-linejoin="miter"/>
+<path d="M904 870 L924 880 L924 860 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</g>
+<g id="edge-OP" data-type="critical">
+<path d="M652 870 L484 870" fill="none" stroke="black" stroke-width="5.5" stroke-linejoin="miter"/>
+<path d="M466 870 L486 880 L486 860 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</g>
+<ellipse cx="62" cy="60" rx="56" ry="37" fill="white" stroke="black" stroke-width="3"/>
+<text x="62" y="72" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="normal" text-anchor="middle" fill="black">开始</text>
+<ellipse cx="90" cy="870" rx="56" ry="37" fill="white" stroke="black" stroke-width="3"/>
+<text x="90" y="882" font-family="SimSun, STSong, Times New Roman, serif" font-size="34" font-weight="normal" text-anchor="middle" fill="black">结束</text>
+<path d="M118 60 L142 60" fill="none" stroke="black" stroke-width="5.5" stroke-linejoin="miter"/>
+<path d="M160 60 L140 50 L140 70 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+<path d="M214 870 L164 870" fill="none" stroke="black" stroke-width="5.5" stroke-linejoin="miter"/>
+<path d="M146 870 L166 880 L166 860 Z" fill="black" stroke="black" stroke-width="0" stroke-linejoin="miter"/>
+</svg>

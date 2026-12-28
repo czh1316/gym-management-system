@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1410" height="505" viewBox="0 0 1410 505" role="img" aria-labelledby="title desc">
+  <title id="title">数据驱动的智能健身俱乐部管理系统增量开发模型</title>
+  <desc id="desc">四个增量沿时间轴交错展开，分别开发建档与办卡、排课与预约、打卡与训练、运营分析。每个增量均经过分析、设计、编码和测试，依次交付可运行的 V1 至 V4 版本。</desc>
+  <style>
+    text { font-family: "SimSun", "STSong", "Noto Serif CJK SC", "Songti SC", serif; text-anchor:middle; font-size:35px; fill:#000 }
+    .block { stroke:#000; stroke-width:2.9; fill:#fff }
+    .wire { stroke:#000; stroke-width:2.8; fill:none; stroke-linejoin:miter; stroke-linecap:square }
+    .release { font-family:"Times New Roman",serif; font-size:37px }
+    .time { font-size:34px }
+  </style>
+  <rect width="1410" height="505" fill="#fff"/>
+  <g id="axes">
+    <path class="wire" d="M19 11 V457 H1397 M9 27 L19 9 L29 27 M1380 447 L1399 457 L1380 467"/>
+    <text class="time" x="1310" y="496">开发时间</text>
+  </g>
+  <g id="increment-1" aria-label="增量 1 建档与办卡">
+    <text x="103" y="75">增量 1</text>
+    <text x="261" y="75">建档与办卡</text>
+    <rect class="block" x="374" y="29" width="122" height="68"/>
+    <text x="435" y="75">分析</text>
+    <path class="wire" d="M496 63 H551 M537 54 L552 63 L537 72"/>
+    <rect class="block" x="554" y="29" width="122" height="68"/>
+    <text x="615" y="75">设计</text>
+    <path class="wire" d="M676 63 H731 M717 54 L732 63 L717 72"/>
+    <rect class="block" x="734" y="29" width="122" height="68"/>
+    <text x="795" y="75">编码</text>
+    <path class="wire" d="M856 63 H911 M897 54 L912 63 L897 72"/>
+    <rect class="block" x="914" y="29" width="122" height="68"/>
+    <text x="975" y="75">测试</text>
+    <path class="wire" d="M1036 63 H1091 M1077 54 L1092 63 L1077 72"/>
+    <text class="release" x="1132" y="75">V1</text>
+  </g>
+  <g id="increment-2" aria-label="增量 2 排课与预约">
+    <text x="177" y="183">增量 2</text>
+    <text x="335" y="183">排课与预约</text>
+    <rect class="block" x="448" y="137" width="122" height="68"/>
+    <text x="509" y="183">分析</text>
+    <path class="wire" d="M570 171 H625 M611 162 L626 171 L611 180"/>
+    <rect class="block" x="628" y="137" width="122" height="68"/>
+    <text x="689" y="183">设计</text>
+    <path class="wire" d="M750 171 H805 M791 162 L806 171 L791 180"/>
+    <rect class="block" x="808" y="137" width="122" height="68"/>
+    <text x="869" y="183">编码</text>
+    <path class="wire" d="M930 171 H985 M971 162 L986 171 L971 180"/>
+    <rect class="block" x="988" y="137" width="122" height="68"/>
+    <text x="1049" y="183">测试</text>
+    <path class="wire" d="M1110 171 H1165 M1151 162 L1166 171 L1151 180"/>
+    <text class="release" x="1206" y="183">V2</text>
+  </g>
+  <g id="increment-3" aria-label="增量 3 打卡与训练">
+    <text x="251" y="291">增量 3</text>
+    <text x="409" y="291">打卡与训练</text>
+    <rect class="block" x="522" y="245" width="122" height="68"/>
+    <text x="583" y="291">分析</text>
+    <path class="wire" d="M644 279 H699 M685 270 L700 279 L685 288"/>
+    <rect class="block" x="702" y="245" width="122" height="68"/>
+    <text x="763" y="291">设计</text>
+    <path class="wire" d="M824 279 H879 M865 270 L880 279 L865 288"/>
+    <rect class="block" x="882" y="245" width="122" height="68"/>
+    <text x="943" y="291">编码</text>
+    <path class="wire" d="M1004 279 H1059 M1045 270 L1060 279 L1045 288"/>
+    <rect class="block" x="1062" y="245" width="122" height="68"/>
+    <text x="1123" y="291">测试</text>
+    <path class="wire" d="M1184 279 H1239 M1225 270 L1240 279 L1225 288"/>
+    <text class="release" x="1280" y="291">V3</text>
+  </g>
+  <g id="increment-4" aria-label="增量 4 运营分析">
+    <text x="325" y="399">增量 4</text>
+    <text x="483" y="399">运营分析</text>
+    <rect class="block" x="596" y="353" width="122" height="68"/>
+    <text x="657" y="399">分析</text>
+    <path class="wire" d="M718 387 H773 M759 378 L774 387 L759 396"/>
+    <rect class="block" x="776" y="353" width="122" height="68"/>
+    <text x="837" y="399">设计</text>
+    <path class="wire" d="M898 387 H953 M939 378 L954 387 L939 396"/>
+    <rect class="block" x="956" y="353" width="122" height="68"/>
+    <text x="1017" y="399">编码</text>
+    <path class="wire" d="M1078 387 H1133 M1119 378 L1134 387 L1119 396"/>
+    <rect class="block" x="1136" y="353" width="122" height="68"/>
+    <text x="1197" y="399">测试</text>
+    <path class="wire" d="M1258 387 H1313 M1299 378 L1314 387 L1299 396"/>
+    <text class="release" x="1354" y="399">V4</text>
+  </g>
+</svg>

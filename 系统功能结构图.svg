@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="610" viewBox="0 0 1260 610" role="img" aria-labelledby="title desc">
+  <title id="title">数据驱动的智能健身俱乐部管理系统功能结构图</title>
+  <desc id="desc">系统分为管理员端、会员端和教练端。各端下方列出六组主要功能。</desc>
+  <style>
+    text {font-family:SimSun, STSong, "Noto Serif CJK SC", "Songti SC", serif; font-size:33px; font-weight:400; fill:#000; text-anchor:middle}
+    .root {font-size:41px}
+    .role {font-size:37px}
+    rect {fill:#fff;stroke:#000;stroke-width:2.7;stroke-linejoin:miter}
+    .line {fill:none;stroke:#000;stroke-width:2.7;stroke-linejoin:miter;stroke-linecap:square}
+    .arrow {fill:#000;stroke:none}
+  </style>
+  <rect width="1260" height="610" style="fill:#fff;stroke:none"/>
+  <rect x="266" y="6" width="728" height="76"/>
+  <text class="root" x="630" y="58">数据驱动的智能健身俱乐部管理系统</text>
+  <path class="line" d="M630 82 V132 M204 132 V110 H1056 V132"/>
+  <path class="arrow" d="M204 146 l-9 -17 h18 Z"/>
+  <path class="arrow" d="M630 146 l-9 -17 h18 Z"/>
+  <path class="arrow" d="M1056 146 l-9 -17 h18 Z"/>
+  <g id="admin" aria-label="管理员端">
+    <rect x="96" y="146" width="216" height="66"/>
+    <text class="role" x="204" y="192">管理员端</text>
+    <path class="line" d="M204 212 V241 M39 241 H369 M39 241 V265 M105 241 V265 M171 241 V265 M237 241 V265 M303 241 V265 M369 241 V265"/>
+    <path class="arrow" d="M39 278 l-8.5 -16 h17 Z"/>
+    <path class="arrow" d="M105 278 l-8.5 -16 h17 Z"/>
+    <path class="arrow" d="M171 278 l-8.5 -16 h17 Z"/>
+    <path class="arrow" d="M237 278 l-8.5 -16 h17 Z"/>
+    <path class="arrow" d="M303 278 l-8.5 -16 h17 Z"/>
+    <path class="arrow" d="M369 278 l-8.5 -16 h17 Z"/>
+    <g id="admin-1" aria-label="会员与教练管理">
+      <rect x="14" y="278" width="50" height="326"/>
+      <text><tspan x="39" y="354">会</tspan><tspan x="39" y="387">员</tspan><tspan x="39" y="420">与</tspan><tspan x="39" y="453">教</tspan><tspan x="39" y="486">练</tspan><tspan x="39" y="519">管</tspan><tspan x="39" y="552">理</tspan></text>
+    </g>
+    <g id="admin-2" aria-label="会员卡及缴退费管理">
+      <rect x="80" y="278" width="50" height="326"/>
+      <text><tspan x="105" y="321">会</tspan><tspan x="105" y="354">员</tspan><tspan x="105" y="387">卡</tspan><tspan x="105" y="420">及</tspan><tspan x="105" y="453">缴</tspan><tspan x="105" y="486">退</tspan><tspan x="105" y="519">费</tspan><tspan x="105" y="552">管</tspan><tspan x="105" y="585">理</tspan></text>
+    </g>
+    <g id="admin-3" aria-label="健身项目与排课">
+      <rect x="146" y="278" width="50" height="326"/>
+      <text><tspan x="171" y="354">健</tspan><tspan x="171" y="387">身</tspan><tspan x="171" y="420">项</tspan><tspan x="171" y="453">目</tspan><tspan x="171" y="486">与</tspan><tspan x="171" y="519">排</tspan><tspan x="171" y="552">课</tspan></text>
+    </g>
+    <g id="admin-4" aria-label="场地与器械管理">
+      <rect x="212" y="278" width="50" height="326"/>
+      <text><tspan x="237" y="354">场</tspan><tspan x="237" y="387">地</tspan><tspan x="237" y="420">与</tspan><tspan x="237" y="453">器</tspan><tspan x="237" y="486">械</tspan><tspan x="237" y="519">管</tspan><tspan x="237" y="552">理</tspan></text>
+    </g>
+    <g id="admin-5" aria-label="预约与打卡管理">
+      <rect x="278" y="278" width="50" height="326"/>
+      <text><tspan x="303" y="354">预</tspan><tspan x="303" y="387">约</tspan><tspan x="303" y="420">与</tspan><tspan x="303" y="453">打</tspan><tspan x="303" y="486">卡</tspan><tspan x="303" y="519">管</tspan><tspan x="303" y="552">理</tspan></text>
+    </g>
+    <g id="admin-6" aria-label="收支管理与运营分析">
+      <rect x="344" y="278" width="50" height="326"/>
+      <text><tspan x="369" y="321">收</tspan><tspan x="369" y="354">支</tspan><tspan x="369" y="387">管</tspan><tspan x="369" y="420">理</tspan><tspan x="369" y="453">与</tspan><tspan x="369" y="486">运</tspan><tspan x="369" y="519">营</tspan><tspan x="369" y="552">分</tspan><tspan x="369" y="585">析</tspan></text>
+    </g>
+  </g>
+  <g id="member" aria-label="会员端">
+    <rect x="522" y="146" width="216" height="66"/>
+    <text class="role" x="630" y="192">会员端</text>
+    <path class="line" d="M630 212 V241 M465 241 H795 M465 241 V265 M531 241 V265 M597 241 V265 M663 241 V265 M729 241 V265 M795 241 V265"/>
+    <path class="arrow" d="M465 278 l-8.5 -16 h17 Z"/>
+    <path class="arrow" d="M531 278 l-8.5 -16 h17 Z"/>
+    <path class="arrow" d="M597 278 l-8.5 -16 h17 Z"/>
+    <path class="arrow" d="M663 278 l-8.5 -16 h17 Z"/>
+    <path class="arrow" d="M729 278 l-8.5 -16 h17 Z"/>
+    <path class="arrow" d="M795 278 l-8.5 -16 h17 Z"/>
+    <g id="member-1" aria-label="注册登录与个人资料">
+      <rect x="440" y="278" width="50" height="326"/>
+      <text><tspan x="465" y="321">注</tspan><tspan x="465" y="354">册</tspan><tspan x="465" y="387">登</tspan><tspan x="465" y="420">录</tspan><tspan x="465" y="453">与</tspan><tspan x="465" y="486">个</tspan><tspan x="465" y="519">人</tspan><tspan x="465" y="552">资</tspan><tspan x="465" y="585">料</tspan></text>
+    </g>
+    <g id="member-2" aria-label="选卡与模拟缴费">
+      <rect x="506" y="278" width="50" height="326"/>
+      <text><tspan x="531" y="354">选</tspan><tspan x="531" y="387">卡</tspan><tspan x="531" y="420">与</tspan><tspan x="531" y="453">模</tspan><tspan x="531" y="486">拟</tspan><tspan x="531" y="519">缴</tspan><tspan x="531" y="552">费</tspan></text>
+    </g>
+    <g id="member-3" aria-label="健身项目预约">
+      <rect x="572" y="278" width="50" height="326"/>
+      <text><tspan x="597" y="370.5">健</tspan><tspan x="597" y="403.5">身</tspan><tspan x="597" y="436.5">项</tspan><tspan x="597" y="469.5">目</tspan><tspan x="597" y="502.5">预</tspan><tspan x="597" y="535.5">约</tspan></text>
+    </g>
+    <g id="member-4" aria-label="私教时段预约">
+      <rect x="638" y="278" width="50" height="326"/>
+      <text><tspan x="663" y="370.5">私</tspan><tspan x="663" y="403.5">教</tspan><tspan x="663" y="436.5">时</tspan><tspan x="663" y="469.5">段</tspan><tspan x="663" y="502.5">预</tspan><tspan x="663" y="535.5">约</tspan></text>
+    </g>
+    <g id="member-5" aria-label="预约查询与取消">
+      <rect x="704" y="278" width="50" height="326"/>
+      <text><tspan x="729" y="354">预</tspan><tspan x="729" y="387">约</tspan><tspan x="729" y="420">查</tspan><tspan x="729" y="453">询</tspan><tspan x="729" y="486">与</tspan><tspan x="729" y="519">取</tspan><tspan x="729" y="552">消</tspan></text>
+    </g>
+    <g id="member-6" aria-label="健身打卡与器械登记">
+      <rect x="770" y="278" width="50" height="326"/>
+      <text><tspan x="795" y="321">健</tspan><tspan x="795" y="354">身</tspan><tspan x="795" y="387">打</tspan><tspan x="795" y="420">卡</tspan><tspan x="795" y="453">与</tspan><tspan x="795" y="486">器</tspan><tspan x="795" y="519">械</tspan><tspan x="795" y="552">登</tspan><tspan x="795" y="585">记</tspan></text>
+    </g>
+  </g>
+  <g id="coach" aria-label="教练端">
+    <rect x="948" y="146" width="216" height="66"/>
+    <text class="role" x="1056" y="192">教练端</text>
+    <path class="line" d="M1056 212 V241 M891 241 H1221 M891 241 V265 M957 241 V265 M1023 241 V265 M1089 241 V265 M1155 241 V265 M1221 241 V265"/>
+    <path class="arrow" d="M891 278 l-8.5 -16 h17 Z"/>
+    <path class="arrow" d="M957 278 l-8.5 -16 h17 Z"/>
+    <path class="arrow" d="M1023 278 l-8.5 -16 h17 Z"/>
+    <path class="arrow" d="M1089 278 l-8.5 -16 h17 Z"/>
+    <path class="arrow" d="M1155 278 l-8.5 -16 h17 Z"/>
+    <path class="arrow" d="M1221 278 l-8.5 -16 h17 Z"/>
+    <g id="coach-1" aria-label="登录与个人工作台">
+      <rect x="866" y="278" width="50" height="326"/>
+      <text><tspan x="891" y="337.5">登</tspan><tspan x="891" y="370.5">录</tspan><tspan x="891" y="403.5">与</tspan><tspan x="891" y="436.5">个</tspan><tspan x="891" y="469.5">人</tspan><tspan x="891" y="502.5">工</tspan><tspan x="891" y="535.5">作</tspan><tspan x="891" y="568.5">台</tspan></text>
+    </g>
+    <g id="coach-2" aria-label="可约时段管理">
+      <rect x="932" y="278" width="50" height="326"/>
+      <text><tspan x="957" y="370.5">可</tspan><tspan x="957" y="403.5">约</tspan><tspan x="957" y="436.5">时</tspan><tspan x="957" y="469.5">段</tspan><tspan x="957" y="502.5">管</tspan><tspan x="957" y="535.5">理</tspan></text>
+    </g>
+    <g id="coach-3" aria-label="预约排期查询">
+      <rect x="998" y="278" width="50" height="326"/>
+      <text><tspan x="1023" y="370.5">预</tspan><tspan x="1023" y="403.5">约</tspan><tspan x="1023" y="436.5">排</tspan><tspan x="1023" y="469.5">期</tspan><tspan x="1023" y="502.5">查</tspan><tspan x="1023" y="535.5">询</tspan></text>
+    </g>
+    <g id="coach-4" aria-label="学员资料查询">
+      <rect x="1064" y="278" width="50" height="326"/>
+      <text><tspan x="1089" y="370.5">学</tspan><tspan x="1089" y="403.5">员</tspan><tspan x="1089" y="436.5">资</tspan><tspan x="1089" y="469.5">料</tspan><tspan x="1089" y="502.5">查</tspan><tspan x="1089" y="535.5">询</tspan></text>
+    </g>
+    <g id="coach-5" aria-label="训练记录与历史回顾">
+      <rect x="1130" y="278" width="50" height="326"/>
+      <text><tspan x="1155" y="321">训</tspan><tspan x="1155" y="354">练</tspan><tspan x="1155" y="387">记</tspan><tspan x="1155" y="420">录</tspan><tspan x="1155" y="453">与</tspan><tspan x="1155" y="486">历</tspan><tspan x="1155" y="519">史</tspan><tspan x="1155" y="552">回</tspan><tspan x="1155" y="585">顾</tspan></text>
+    </g>
+    <g id="coach-6" aria-label="授课与学员数据看板">
+      <rect x="1196" y="278" width="50" height="326"/>
+      <text><tspan x="1221" y="321">授</tspan><tspan x="1221" y="354">课</tspan><tspan x="1221" y="387">与</tspan><tspan x="1221" y="420">学</tspan><tspan x="1221" y="453">员</tspan><tspan x="1221" y="486">数</tspan><tspan x="1221" y="519">据</tspan><tspan x="1221" y="552">看</tspan><tspan x="1221" y="585">板</tspan></text>
+    </g>
+  </g>
+</svg>
