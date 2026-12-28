@@ -53,10 +53,6 @@
                 #{checkinType}, #{note}, NOW())
     </insert>
 
-    <insert id="insertCheckinEquipment">
-        INSERT INTO checkin_equipment (checkin_id, equipment_id) VALUES (#{checkinId}, #{equipmentId})
-    </insert>
-
     <select id="findEquipmentByCheckinId" resultType="com.gym.vo.EquipmentBrief">
         SELECT e.id, e.name, e.category
         FROM checkin_equipment ce
@@ -78,17 +74,10 @@
             (SELECT COUNT(DISTINCT member_id) FROM checkin) AS uniqueMembers
     </select>
 
-    <select id="findCheckinDates" resultType="java.time.LocalDate">
-        SELECT DISTINCT DATE(checkin_time) AS d
-        FROM checkin WHERE member_id = #{memberId}
-        ORDER BY d DESC
-    </select>
-
     <select id="memberStats" resultType="java.util.LinkedHashMap">
         SELECT COUNT(*) AS totalCheckins,
                COALESCE(SUM(CASE WHEN checkin_time &gt;= DATE_FORMAT(CURDATE(), '%Y-%m-01') THEN 1 ELSE 0 END), 0) AS monthCheckins,
                COALESCE(SUM(duration_minutes), 0) AS trainingMinutes
         FROM checkin WHERE member_id = #{memberId}
     </select>
-
 </mapper>

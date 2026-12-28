@@ -47,14 +47,6 @@
         WHERE c.id = #{id}
     </select>
 
-    <select id="findById" resultType="com.gym.pojo.Coach">
-        SELECT * FROM coach WHERE id = #{id}
-    </select>
-
-    <select id="findByUsername" resultType="com.gym.pojo.Coach">
-        SELECT * FROM coach WHERE username = #{username} LIMIT 1
-    </select>
-
     <select id="countByUsername" resultType="long">
         SELECT COUNT(*) FROM coach WHERE username = #{username}
         <if test="excludeId != null"> AND id &lt;&gt; #{excludeId}</if>
@@ -165,33 +157,10 @@
         WHERE id = #{id}
     </update>
 
-    <update id="updateStatus">
-        UPDATE coach SET status = #{status}, updated_at = NOW() WHERE id = #{id}
-    </update>
-
-    <update id="updatePassword">
-        UPDATE coach SET password_hash = #{passwordHash}, updated_at = NOW() WHERE id = #{id}
-    </update>
-
-    <delete id="deleteById">
-        DELETE FROM coach WHERE id = #{id}
-    </delete>
-
     <select id="countRelations" resultType="long">
         SELECT
             (SELECT COUNT(*) FROM fitness_class WHERE coach_id = #{id})
           + (SELECT COUNT(*) FROM coach_booking WHERE coach_id = #{id})
           + (SELECT COUNT(*) FROM training_record WHERE coach_id = #{id})
     </select>
-
-    <select id="maxCoachSeq" resultType="int">
-        SELECT COALESCE(MAX(CAST(SUBSTRING(coach_no, 2) AS UNSIGNED)), 0)
-        FROM coach WHERE coach_no REGEXP '^C[0-9]+$'
-    </select>
-
-    <select id="maxUsernameSeq" resultType="int">
-        SELECT COALESCE(MAX(CAST(SUBSTRING(username, 6) AS UNSIGNED)), 0)
-        FROM coach WHERE username REGEXP '^coach[0-9]+$'
-    </select>
-
 </mapper>

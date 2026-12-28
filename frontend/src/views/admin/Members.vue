@@ -1,7 +1,7 @@
 <script setup>
 import { nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import http from '@/api/http'
+import http, { cleanParams } from '@/api/http'
 import PageHeader from '@/components/PageHeader.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { formatCurrency, formatDateTime, dayjs } from '@/utils/format'
@@ -80,14 +80,6 @@ const rules = {
       trigger: 'blur',
     },
   ],
-}
-
-function cleanParams(source) {
-  const params = {}
-  Object.entries(source).forEach(([key, value]) => {
-    if (value !== '' && value !== null && value !== undefined) params[key] = value
-  })
-  return params
 }
 
 async function load() {

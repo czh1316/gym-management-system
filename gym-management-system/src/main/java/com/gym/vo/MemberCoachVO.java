@@ -1,18 +1,11 @@
 package com.gym.vo;
 
-/**
- * MemberCoachVO（继承 CoachVO）。
- */
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+
+@Data
+@EqualsAndHashCode(callSuper = true)
 public class MemberCoachVO extends CoachVO {
 
     private Integer availableSlots;
-
-    public Integer getAvailableSlots() {
-        return availableSlots;
-    }
-
-    public void setAvailableSlots(Integer availableSlots) {
-        this.availableSlots = availableSlots;
-    }
-
 }

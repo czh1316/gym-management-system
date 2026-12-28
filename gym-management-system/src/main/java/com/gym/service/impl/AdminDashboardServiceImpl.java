@@ -1,5 +1,6 @@
 package com.gym.service.impl;
 
+import com.gym.cache.AnalyticsCache;
 import com.gym.common.BusinessException;
 import com.gym.common.Rules;
 import com.gym.mapper.BookingMapper;
@@ -8,40 +9,33 @@ import com.gym.mapper.ClassMapper;
 import com.gym.mapper.PaymentMapper;
 import com.gym.mapper.StatsMapper;
 import com.gym.service.AdminDashboardService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * 管理员：运营总览与数据洞察。
  */
 @Service
+@RequiredArgsConstructor
 public class AdminDashboardServiceImpl implements AdminDashboardService {
 
+    private final Optional<AnalyticsCache> analyticsCache;
     private final StatsMapper statsMapper;
     private final StatsAssembler assembler;
     private final CardMapper cardMapper;
     private final BookingMapper bookingMapper;
     private final ClassMapper classMapper;
     private final PaymentMapper paymentMapper;
-
-    public AdminDashboardServiceImpl(StatsMapper statsMapper, StatsAssembler assembler, CardMapper cardMapper,
-                                     BookingMapper bookingMapper, ClassMapper classMapper, PaymentMapper paymentMapper) {
-        this.statsMapper = statsMapper;
-        this.assembler = assembler;
-        this.cardMapper = cardMapper;
-        this.bookingMapper = bookingMapper;
-        this.classMapper = classMapper;
-        this.paymentMapper = paymentMapper;
-    }
 
     @Override
     public Map<String, Object> dashboard() {
@@ -122,9 +116,7 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
         result.put("stats", stats);
         result.put("revenueTrend", assembler.revenueTrend());
         result.put("attendanceTrend", attendanceTrend);
-        result.put("popularClasses", assembler.popularClasses(5));
-        result.put("popularEquipment", assembler.popularEquipment(5));
-        result.put("cardSales", assembler.cardSales());
+        result.putAll(assembler.rankings(null, 5));
         result.put("recentBookings", recentBookings);
         result.put("upcomingClasses", upcomingClasses);
         result.put("pendingPaymentList", pendingPaymentList);
@@ -132,21 +124,25 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
     }
 
     @Override
-    public Map<String, Object> analytics(Integer days) {
+    public Map<String, Object> analytics(Integer days, boolean refresh) {
         int d = days == null ? 30 : days;
         if (d != 7 && d != 30 && d != 90) {
             throw BusinessException.badRequest("days 仅支持 7、30 或 90");
         }
         LocalDate today = LocalDate.now();
+        return analyticsCache
+                .map(cache -> cache.getOrLoad(today, d, refresh, () -> buildAnalytics(today, d)))
+                .orElseGet(() -> buildAnalytics(today, d));
+    }
+
+    private Map<String, Object> buildAnalytics(LocalDate today, int d) {
         LocalDate startDate = today.minusDays(d - 1);
         LocalDateTime startTs = startDate.atStartOfDay();
         LocalDateTime endTs = today.plusDays(1).atStartOfDay();
 
-        Map<String, Object> all = statsMapper.dashboardStats();
-        long totalMembers = Rules.toLong(all.get("totalMembers"));
-        long activeMembers = Rules.toLong(all.get("activeMembers"));
         Map<String, Object> raw = statsMapper.rangeStats(startTs, endTs, startDate, today);
-
+        long totalMembers = Rules.toLong(raw.get("totalMembers"));
+        long activeMembers = Rules.toLong(raw.get("activeMembers"));
         long newMembers = Rules.toLong(raw.get("newMembers"));
         long totalCheckins = Rules.toLong(raw.get("totalCheckins"));
         long uniqueAttendees = Rules.toLong(raw.get("uniqueAttendees"));
@@ -184,10 +180,8 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
         result.put("overview", overview);
         result.put("attendanceTrend", assembler.attendanceTrend(startDate, today, activeMembers));
         result.put("revenueTrend", assembler.revenueTrend());
-        result.put("popularClasses", assembler.popularClasses(6));
-        result.put("popularEquipment", assembler.popularEquipment(6));
+        result.putAll(assembler.rankings(new StatsMapper.Period(startTs, endTs), 6));
         result.put("memberGrowth", assembler.memberGrowth());
-        result.put("cardSales", assembler.cardSales());
         result.put("weekdayDistribution", assembler.weekdayDistribution(startDate, today));
         return result;
     }

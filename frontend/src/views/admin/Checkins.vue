@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import http from '@/api/http'
+import http, { cleanParams } from '@/api/http'
 import PageHeader from '@/components/PageHeader.vue'
 import StatCard from '@/components/StatCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -23,14 +23,6 @@ const detailVisible = ref(false)
 const detailRow = ref(null)
 
 const s = computed(() => summary.value || {})
-
-function cleanParams(source) {
-  const params = {}
-  Object.entries(source).forEach(([key, value]) => {
-    if (value !== '' && value !== null && value !== undefined) params[key] = value
-  })
-  return params
-}
 
 function buildParams() {
   const params = cleanParams(query)

@@ -14,6 +14,7 @@ import com.gym.pojo.MembershipPlan;
 import com.gym.pojo.PaymentOrder;
 import com.gym.service.PaymentService;
 import com.gym.vo.PaymentVO;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +31,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * 缴费与模拟支付：下单、确认、取消、退款、开卡；会员端模拟支付幂等。
  */
 @Service
+@RequiredArgsConstructor
 public class PaymentServiceImpl implements PaymentService {
 
     private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
@@ -37,12 +39,6 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentMapper paymentMapper;
     private final CardMapper cardMapper;
     private final MemberMapper memberMapper;
-
-    public PaymentServiceImpl(PaymentMapper paymentMapper, CardMapper cardMapper, MemberMapper memberMapper) {
-        this.paymentMapper = paymentMapper;
-        this.cardMapper = cardMapper;
-        this.memberMapper = memberMapper;
-    }
 
     // ==================== 管理员端 ====================
 

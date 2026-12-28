@@ -4,6 +4,7 @@ import com.gym.common.ApiResponse;
 import com.gym.common.PageResult;
 import com.gym.service.AdminCheckinService;
 import com.gym.vo.CheckinVO;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -13,13 +14,10 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin/checkins")
+@RequiredArgsConstructor
 public class AdminCheckinController {
 
     private final AdminCheckinService service;
-
-    public AdminCheckinController(AdminCheckinService service) {
-        this.service = service;
-    }
 
     @GetMapping
     public ApiResponse<PageResult<CheckinVO>> list(@RequestParam(required = false) String keyword,

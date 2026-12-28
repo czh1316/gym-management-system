@@ -5,6 +5,7 @@ import com.gym.common.PageResult;
 import com.gym.dto.Requests;
 import com.gym.service.AdminCatalogService;
 import com.gym.vo.EquipmentVO;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -18,13 +19,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/admin/equipment")
+@RequiredArgsConstructor
 public class AdminEquipmentController {
 
     private final AdminCatalogService service;
-
-    public AdminEquipmentController(AdminCatalogService service) {
-        this.service = service;
-    }
 
     @GetMapping
     public ApiResponse<PageResult<EquipmentVO>> list(@RequestParam(required = false) String keyword,

@@ -12,6 +12,7 @@ import com.gym.pojo.Coach;
 import com.gym.pojo.Member;
 import com.gym.service.AuthService;
 import com.gym.vo.LoginUser;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +24,7 @@ import java.util.Map;
  * 登录认证与会员自助注册：PBKDF2 存密码，停用/冻结账号禁止登录。
  */
 @Service
+@RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
     /**
@@ -52,11 +54,6 @@ public class AuthServiceImpl implements AuthService {
 
     private final AuthMapper authMapper;
     private final MemberMapper memberMapper;
-
-    public AuthServiceImpl(AuthMapper authMapper, MemberMapper memberMapper) {
-        this.authMapper = authMapper;
-        this.memberMapper = memberMapper;
-    }
 
     /**
      * 会员自助注册：用户自定义登录账号、姓名、手机号与密码，生成会员号后自动登录。

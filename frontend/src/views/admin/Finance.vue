@@ -1,14 +1,14 @@
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import http from '@/api/http'
+import http, { cleanParams } from '@/api/http'
 import PageHeader from '@/components/PageHeader.vue'
 import StatCard from '@/components/StatCard.vue'
-import EChart from '@/components/EChart.vue'
+import ChartCard from './ChartCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import { formatCurrency, formatDateTime, formatNumber, dayjs } from '@/utils/format'
 import { EXPENSE_CATEGORIES } from '@/utils/constants'
-import { CHART_COLORS, categoryAxis, chartGrid, chartLegend, valueAxis } from './chartOptions'
+import { revenueOption, categoryOption } from './chartOptions'
 
 const summary = ref(null)
 const summaryLoading = ref(false)
@@ -41,16 +41,6 @@ const rules = {
 }
 
 const s = computed(() => summary.value || {})
-const revenueTrend = computed(() => summary.value?.revenueTrend || [])
-const categoryBreakdown = computed(() => summary.value?.categoryBreakdown || [])
-
-function cleanParams(source) {
-  const params = {}
-  Object.entries(source).forEach(([key, value]) => {
-    if (value !== '' && value !== null && value !== undefined) params[key] = value
-  })
-  return params
-}
 
 async function loadSummary() {
   summaryLoading.value = true
@@ -157,52 +147,6 @@ async function remove(row) {
 }
 
 onMounted(refreshAll)
-
-const revenueOption = computed(() => {
-  const list = revenueTrend.value
-  return {
-    color: CHART_COLORS,
-    tooltip: { trigger: 'axis', valueFormatter: (value) => formatCurrency(value) },
-    legend: { ...chartLegend, data: ['收入', '支出', '利润'] },
-    grid: chartGrid(),
-    xAxis: categoryAxis(list.map((row) => row.label)),
-    yAxis: valueAxis(),
-    series: [
-      { name: '收入', type: 'bar', barMaxWidth: 22, data: list.map((row) => row.income) },
-      { name: '支出', type: 'bar', barMaxWidth: 22, data: list.map((row) => row.expense) },
-      { name: '利润', type: 'line', symbol: 'circle', symbolSize: 6, data: list.map((row) => row.profit) },
-    ],
-  }
-})
-
-const categoryOption = computed(() => {
-  const list = categoryBreakdown.value
-  return {
-    color: CHART_COLORS,
-    tooltip: {
-      trigger: 'item',
-      formatter: (params) => `${params.name}：${formatCurrency(params.value)}（${params.percent}%）`,
-    },
-    legend: {
-      bottom: 0,
-      left: 'center',
-      itemWidth: 14,
-      itemHeight: 8,
-      textStyle: { color: '#606266', fontSize: 12 },
-    },
-    series: [
-      {
-        name: '本月支出分类',
-        type: 'pie',
-        radius: '56%',
-        center: ['50%', '44%'],
-        label: { show: false },
-        labelLine: { show: false },
-        data: list.map((row) => ({ name: row.name, value: row.amount })),
-      },
-    ],
-  }
-})
 </script>
 
 <template>
@@ -229,8 +173,8 @@ const categoryOption = computed(() => {
       </el-alert>
 
       <template v-if="summary">
-        <el-row :gutter="16" class="mb-16">
-          <el-col :span="8">
+        <el-row :gutter="16" style="row-gap: 16px" class="mb-16">
+          <el-col :xs="24" :sm="8">
             <StatCard
               label="本月收入"
               prefix="¥"
@@ -238,7 +182,7 @@ const categoryOption = computed(() => {
               :hint="`共 ${s.incomeCount ?? 0} 笔收入`"
             />
           </el-col>
-          <el-col :span="8">
+          <el-col :xs="24" :sm="8">
             <StatCard
               label="本月支出"
               prefix="¥"
@@ -246,7 +190,7 @@ const categoryOption = computed(() => {
               :hint="`共 ${s.expenseCount ?? 0} 笔支出`"
             />
           </el-col>
-          <el-col :span="8">
+          <el-col :xs="24" :sm="8">
             <StatCard
               label="本月利润"
               prefix="¥"
@@ -256,30 +200,18 @@ const categoryOption = computed(() => {
           </el-col>
         </el-row>
 
-        <el-row :gutter="16" class="mb-16">
-          <el-col :span="14">
-            <el-card shadow="never" class="fill-card">
-              <template #header>
-                <div class="card-head">
-                  <span class="card-title">收支趋势（近 6 个月）</span>
-                  <span class="card-sub">单位：元</span>
-                </div>
-              </template>
-              <EChart v-if="revenueTrend.length" :option="revenueOption" :height="300" />
-              <EmptyState v-else title="暂无收支趋势数据" />
-            </el-card>
+        <el-row :gutter="16" style="row-gap: 16px" class="mb-16">
+          <el-col :xs="24" :sm="24" :lg="14">
+            <ChartCard
+              title="收支趋势" subtitle="近 6 个月 · 元"
+              :rows="summary.revenueTrend" :build="revenueOption"
+            />
           </el-col>
-          <el-col :span="10">
-            <el-card shadow="never" class="fill-card">
-              <template #header>
-                <div class="card-head">
-                  <span class="card-title">本月支出分类</span>
-                  <span class="card-sub">{{ s.month || '' }}</span>
-                </div>
-              </template>
-              <EChart v-if="categoryBreakdown.length" :option="categoryOption" :height="300" />
-              <EmptyState v-else title="本月暂无支出记录" />
-            </el-card>
+          <el-col :xs="24" :sm="24" :lg="10">
+            <ChartCard
+              title="本月支出分类" :subtitle="s.month"
+              :rows="summary.categoryBreakdown" :build="categoryOption"
+            />
           </el-col>
         </el-row>
       </template>
@@ -434,23 +366,5 @@ const categoryOption = computed(() => {
 <style scoped>
 .summary-block {
   min-height: 220px;
-}
-.fill-card {
-  height: 100%;
-}
-.card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.card-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #303133;
-}
-.card-sub {
-  font-size: 12px;
-  color: #909399;
 }
 </style>

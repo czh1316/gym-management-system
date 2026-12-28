@@ -41,18 +41,10 @@
         WHERE id = #{id}
     </select>
 
-    <select id="findById" resultType="com.gym.pojo.ExpenseRecord">
-        SELECT * FROM expense_record WHERE id = #{id}
-    </select>
-
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO expense_record (category, amount, expense_date, description, created_by, created_at)
         VALUES (#{category}, #{amount}, #{expenseDate}, #{description}, #{createdBy}, NOW())
     </insert>
-
-    <delete id="deleteById">
-        DELETE FROM expense_record WHERE id = #{id}
-    </delete>
 
     <select id="monthSummary" resultType="java.util.LinkedHashMap">
         SELECT
@@ -77,5 +69,4 @@
         GROUP BY category
         ORDER BY amount DESC
     </select>
-
 </mapper>

@@ -30,10 +30,6 @@
         WHERE p.id = #{id}
     </select>
 
-    <select id="findPlanById" resultType="com.gym.pojo.MembershipPlan">
-        SELECT * FROM membership_plan WHERE id = #{id}
-    </select>
-
     <insert id="insertPlan" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO membership_plan (name, card_type, price, duration_days, total_sessions, description, benefits,
                                      color, tag, recommended, status, sort_order, created_at, updated_at)
@@ -49,14 +45,6 @@
             sort_order = #{sortOrder}, updated_at = NOW()
         WHERE id = #{id}
     </update>
-
-    <delete id="deletePlan">
-        DELETE FROM membership_plan WHERE id = #{id}
-    </delete>
-
-    <select id="countCardsByPlan" resultType="long">
-        SELECT COUNT(*) FROM member_card WHERE plan_id = #{planId}
-    </select>
 
     <update id="refreshExpiredCards">
         UPDATE member_card
@@ -135,14 +123,6 @@
                  mc.end_date DESC, mc.id DESC
     </select>
 
-    <select id="findCardById" resultType="com.gym.pojo.MemberCard">
-        SELECT * FROM member_card WHERE id = #{id}
-    </select>
-
-    <select id="findCardByIdForUpdate" resultType="com.gym.pojo.MemberCard">
-        SELECT * FROM member_card WHERE id = #{id} FOR UPDATE
-    </select>
-
     <select id="findCardVO" resultType="com.gym.vo.MemberCardVO">
         <include refid="cardSelect"/>
         WHERE mc.id = #{id}
@@ -155,13 +135,4 @@
         VALUES (#{cardNo}, #{memberId}, #{planId}, #{planName}, #{cardType}, #{startDate}, #{endDate},
                 #{totalSessions}, #{remainingSessions}, #{status}, #{paidAmount}, #{sourceOrderNo}, NOW(), NOW())
     </insert>
-
-    <update id="updateCardStatus">
-        UPDATE member_card SET status = #{status}, updated_at = NOW() WHERE id = #{id}
-    </update>
-
-    <update id="updateCardStatusByOrder">
-        UPDATE member_card SET status = #{status}, updated_at = NOW() WHERE source_order_no = #{orderNo}
-    </update>
-
 </mapper>

@@ -410,6 +410,16 @@ async function phase1AdminReads() {
       Array.isArray(a.popularClasses) && a.popularClasses.length >= 1 && a.popularClasses.length <= 6 && Array.isArray(a.popularEquipment) && a.popularEquipment.length >= 1 && a.popularEquipment.length <= 6 && Array.isArray(a.cardSales) && a.cardSales.length >= 1,
       `classes=${a.popularClasses?.length} equipment=${a.popularEquipment?.length} cardSales=${a.cardSales?.length}`,
     )
+    check(`analytics?days=${days} 课程排行仅含统计期内的场次`,
+      a.popularClasses?.every(({ sessionTime }) => sessionTime?.slice(0, 10) >= a.range.startDate && sessionTime.slice(0, 10) <= a.range.endDate))
+    check(`analytics?days=${days} 打卡趋势与星期分布合计均等于区间人次`,
+      a.attendanceTrend?.reduce((n, row) => n + row.checkins, 0) === ov.totalCheckins &&
+      a.weekdayDistribution?.reduce((n, row) => n + row.count, 0) === ov.totalCheckins)
+    check(`analytics?days=${days} 器械排行和卡种销售仅展示有记录的项目`,
+      a.popularEquipment?.every((row) => row.usageCount > 0) && a.cardSales?.every((row) => row.value > 0))
+    const fresh = await S.admin.get(`/api/admin/analytics?days=${days}&refresh=true`)
+    check(`analytics?days=${days} 手动刷新返回同一区间统计`,
+      ok(fresh) && data(fresh)?.range?.days === days && data(fresh)?.overview?.totalCheckins === ov.totalCheckins)
     soft(`analytics?days=${days} overview.attendanceRate ≈ uniqueAttendees/activeMembers×100`, ov.activeMembers > 0 && Math.abs(ov.attendanceRate - Math.round((ov.uniqueAttendees / ov.activeMembers) * 1000) / 10) <= 0.2, `rate=${ov.attendanceRate} unique=${ov.uniqueAttendees} active=${ov.activeMembers}`)
     soft(`analytics?days=${days} memberGrowth 末月累计 = overview.totalMembers`, a.memberGrowth?.at(-1)?.totalMembers === ov.totalMembers, `growthLast=${a.memberGrowth?.at(-1)?.totalMembers} overview.totalMembers=${ov.totalMembers}`)
   }

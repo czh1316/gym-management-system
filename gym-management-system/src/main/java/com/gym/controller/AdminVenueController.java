@@ -5,6 +5,7 @@ import com.gym.common.PageResult;
 import com.gym.dto.Requests;
 import com.gym.service.AdminCatalogService;
 import com.gym.vo.VenueVO;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,13 +21,10 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin/venues")
+@RequiredArgsConstructor
 public class AdminVenueController {
 
     private final AdminCatalogService service;
-
-    public AdminVenueController(AdminCatalogService service) {
-        this.service = service;
-    }
 
     @GetMapping
     public ApiResponse<PageResult<VenueVO>> list(@RequestParam(required = false) String keyword,

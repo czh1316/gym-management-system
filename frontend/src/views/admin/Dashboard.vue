@@ -6,10 +6,10 @@ import http from '@/api/http'
 import PageHeader from '@/components/PageHeader.vue'
 import StatCard from '@/components/StatCard.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
-import EChart from '@/components/EChart.vue'
+import ChartCard from './ChartCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import { formatCurrency, formatDateTime, formatNumber, formatTime } from '@/utils/format'
-import { CHART_COLORS, categoryAxis, chartGrid, chartLegend, rankBarOption, valueAxis } from './chartOptions'
+import { revenueOption, attendanceOption, cardSalesOption } from './chartOptions'
 
 const BOOKING_TYPE_LABEL = { CLASS: '团课', COACH: '私教' }
 
@@ -19,11 +19,8 @@ const loadError = ref(false)
 const data = ref(null)
 
 const s = computed(() => data.value?.stats || {})
-const revenueTrend = computed(() => data.value?.revenueTrend || [])
-const attendanceTrend = computed(() => data.value?.attendanceTrend || [])
 const popularClasses = computed(() => data.value?.popularClasses || [])
 const popularEquipment = computed(() => data.value?.popularEquipment || [])
-const cardSales = computed(() => data.value?.cardSales || [])
 const recentBookings = computed(() => data.value?.recentBookings || [])
 const upcomingClasses = computed(() => data.value?.upcomingClasses || [])
 const pendingPayments = computed(() => data.value?.pendingPaymentList || [])
@@ -56,70 +53,6 @@ function goPayment(row) {
 }
 
 onMounted(load)
-
-const revenueOption = computed(() => {
-  const rows = revenueTrend.value
-  return {
-    color: CHART_COLORS,
-    tooltip: { trigger: 'axis', valueFormatter: (value) => formatCurrency(value) },
-    legend: { ...chartLegend, data: ['收入', '支出', '利润'] },
-    grid: chartGrid(),
-    xAxis: categoryAxis(rows.map((row) => row.label)),
-    yAxis: valueAxis(),
-    series: [
-      { name: '收入', type: 'bar', barMaxWidth: 22, data: rows.map((row) => row.income) },
-      { name: '支出', type: 'bar', barMaxWidth: 22, data: rows.map((row) => row.expense) },
-      { name: '利润', type: 'line', symbol: 'circle', symbolSize: 6, data: rows.map((row) => row.profit) },
-    ],
-  }
-})
-
-const attendanceOption = computed(() => {
-  const rows = attendanceTrend.value
-  return {
-    color: CHART_COLORS,
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-    legend: { ...chartLegend, data: ['打卡人次', '出勤率'] },
-    grid: chartGrid({ right: 28 }),
-    xAxis: categoryAxis(rows.map((row) => row.label)),
-    yAxis: [
-      valueAxis({ name: '人次', minInterval: 1 }),
-      valueAxis({
-        name: '出勤率（%）',
-        position: 'right',
-        min: 0,
-        max: 100,
-        splitLine: { show: false },
-        axisLabel: { color: '#606266', formatter: '{value}%' },
-      }),
-    ],
-    series: [
-      { name: '打卡人次', type: 'bar', barMaxWidth: 24, data: rows.map((row) => row.checkins) },
-      {
-        name: '出勤率',
-        type: 'line',
-        yAxisIndex: 1,
-        symbol: 'circle',
-        symbolSize: 6,
-        data: rows.map((row) => row.attendanceRate),
-      },
-    ],
-  }
-})
-
-const cardSalesOption = computed(() => {
-  const rows = cardSales.value
-  return rankBarOption({
-    names: rows.map((row) => row.name),
-    values: rows.map((row) => row.value),
-    name: '售出数量',
-    tooltipFormatter: (params) => {
-      const row = rows[params[0]?.dataIndex]
-      if (!row) return ''
-      return `${row.name}<br/>售出数量：${row.value} 张<br/>销售额：${formatCurrency(row.amount)}`
-    },
-  })
-})
 </script>
 
 <template>
@@ -143,26 +76,26 @@ const cardSalesOption = computed(() => {
       </el-alert>
 
       <template v-if="data">
-        <el-row :gutter="16" class="mb-16">
-          <el-col :span="4">
+        <el-row :gutter="16" style="row-gap: 16px" class="mb-16">
+          <el-col :xs="12" :sm="8" :lg="4">
             <StatCard
               label="会员总数"
               :value="formatNumber(s.totalMembers)"
               suffix="人"
-              :hint="`活跃 ${s.activeMembers} 人 · 本月新增 ${s.newMembersThisMonth} 人 · 生效卡 ${s.activeCards} 张`"
+              :hint="`活跃 ${s.activeMembers} 人 · 本月新增 ${s.newMembersThisMonth} 人 · 有效卡 ${s.activeCards} 张`"
             />
           </el-col>
-          <el-col :span="4">
+          <el-col :xs="12" :sm="8" :lg="4">
             <StatCard
               label="本月收入"
               prefix="¥"
               :value="formatNumber(s.monthRevenue)"
               :trend="s.revenueGrowth ?? null"
               trend-label="较上月"
-              :hint="`上月 ${formatCurrency(s.lastMonthRevenue)}`"
+              :hint="`上月 ${formatCurrency(s.lastMonthRevenue, 2)}`"
             />
           </el-col>
-          <el-col :span="4">
+          <el-col :xs="12" :sm="8" :lg="4">
             <StatCard
               label="本月支出"
               prefix="¥"
@@ -170,7 +103,7 @@ const cardSalesOption = computed(() => {
               :hint="`占本月收入 ${expenseRatio}`"
             />
           </el-col>
-          <el-col :span="4">
+          <el-col :xs="12" :sm="8" :lg="4">
             <StatCard
               label="本月利润"
               prefix="¥"
@@ -178,7 +111,7 @@ const cardSalesOption = computed(() => {
               hint="本月收入 − 本月支出"
             />
           </el-col>
-          <el-col :span="4">
+          <el-col :xs="12" :sm="8" :lg="4">
             <StatCard
               label="今日打卡"
               :value="formatNumber(s.todayCheckins)"
@@ -186,55 +119,48 @@ const cardSalesOption = computed(() => {
               :hint="`本月新增预约 ${s.monthBookings} 次`"
             />
           </el-col>
-          <el-col :span="4">
+          <el-col :xs="12" :sm="8" :lg="4">
             <StatCard
               label="待处理缴费"
               :value="formatNumber(s.pendingPayments)"
               suffix="笔"
-              :hint="`待收金额 ${formatCurrency(s.pendingPaymentAmount)}`"
+              :hint="`待收金额 ${formatCurrency(s.pendingPaymentAmount, 2)}`"
             />
           </el-col>
         </el-row>
 
-        <el-row :gutter="16" class="mb-16">
-          <el-col :span="14">
-            <el-card shadow="never" class="fill-card">
-              <template #header>
-                <div class="card-head">
-                  <span class="card-title">收支趋势（近 6 个月）</span>
-                  <span class="card-sub">单位：元</span>
-                </div>
-              </template>
-              <EChart v-if="revenueTrend.length" :option="revenueOption" :height="300" />
-              <EmptyState v-else title="暂无收支数据" />
-            </el-card>
+        <el-row :gutter="16" style="row-gap: 16px" class="mb-16">
+          <el-col :xs="24" :sm="24" :lg="14">
+            <ChartCard
+              title="收支趋势" subtitle="近 6 个月 · 元"
+              :rows="data.revenueTrend" :build="revenueOption"
+            />
           </el-col>
-          <el-col :span="10">
-            <el-card shadow="never" class="fill-card">
-              <template #header>
-                <div class="card-head">
-                  <span class="card-title">近 7 日出勤</span>
-                  <span class="card-sub">打卡人次 / 出勤率</span>
-                </div>
-              </template>
-              <EChart v-if="attendanceTrend.length" :option="attendanceOption" :height="300" />
-              <EmptyState v-else title="暂无出勤数据" />
-            </el-card>
+          <el-col :xs="24" :sm="24" :lg="10">
+            <ChartCard
+              title="近 7 日出勤" subtitle="每日打卡人次与出勤率"
+              :rows="data.attendanceTrend" :build="attendanceOption"
+            />
           </el-col>
         </el-row>
 
-        <el-row :gutter="16" class="mb-16">
-          <el-col :span="12">
+        <el-row :gutter="16" style="row-gap: 16px" class="mb-16">
+          <el-col :xs="24" :sm="24" :lg="12">
             <el-card shadow="never" class="fill-card">
               <template #header>
                 <div class="card-head">
                   <span class="card-title">热门课程排行</span>
-                  <span class="card-sub">按有效预约量</span>
+                  <span class="card-sub">各场次有效预约</span>
                 </div>
               </template>
               <el-table :data="popularClasses" border stripe size="small" empty-text="暂无课程数据">
                 <el-table-column type="index" label="#" width="48" />
-                <el-table-column prop="name" label="课程" min-width="110" show-overflow-tooltip />
+                <el-table-column label="课程 / 开课时间" min-width="126" show-overflow-tooltip>
+                  <template #default="{ row }">
+                    {{ row.name }}
+                    <div class="muted">{{ row.sessionTime }}</div>
+                  </template>
+                </el-table-column>
                 <el-table-column prop="category" label="分类" min-width="94" show-overflow-tooltip />
                 <el-table-column prop="coachName" label="教练" width="78" />
                 <el-table-column label="已约 / 容量" width="96">
@@ -246,7 +172,7 @@ const cardSalesOption = computed(() => {
               </el-table>
             </el-card>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="24" :lg="12">
             <el-card shadow="never" class="fill-card">
               <template #header>
                 <div class="card-head">
@@ -259,26 +185,20 @@ const cardSalesOption = computed(() => {
                 <el-table-column prop="name" label="器械" min-width="110" show-overflow-tooltip />
                 <el-table-column prop="category" label="分类" min-width="94" show-overflow-tooltip />
                 <el-table-column prop="usageCount" label="使用次数" width="84" />
-                <el-table-column prop="usageHours" label="使用时长（小时）" width="128" />
+                <el-table-column prop="usageHours" label="打卡时长（小时）" width="128" />
               </el-table>
             </el-card>
           </el-col>
         </el-row>
 
-        <el-row :gutter="16" class="mb-16">
-          <el-col :span="10">
-            <el-card shadow="never" class="fill-card">
-              <template #header>
-                <div class="card-head">
-                  <span class="card-title">会员卡销售</span>
-                  <span class="card-sub">累计售出数量</span>
-                </div>
-              </template>
-              <EChart v-if="cardSales.length" :option="cardSalesOption" :height="280" />
-              <EmptyState v-else title="暂无会员卡销售数据" />
-            </el-card>
+        <el-row :gutter="16" style="row-gap: 16px" class="mb-16">
+          <el-col :xs="24" :sm="24" :lg="10">
+            <ChartCard
+              title="会员卡销售" subtitle="累计售出 · 不含退款"
+              :rows="data.cardSales" :build="cardSalesOption" :height="280"
+            />
           </el-col>
-          <el-col :span="14">
+          <el-col :xs="24" :sm="24" :lg="14">
             <el-card shadow="never" class="fill-card">
               <template #header>
                 <div class="card-head">
@@ -306,8 +226,8 @@ const cardSalesOption = computed(() => {
           </el-col>
         </el-row>
 
-        <el-row :gutter="16">
-          <el-col :span="14">
+        <el-row :gutter="16" style="row-gap: 16px">
+          <el-col :xs="24" :sm="24" :lg="14">
             <el-card shadow="never" class="fill-card">
               <template #header>
                 <div class="card-head">
@@ -335,7 +255,7 @@ const cardSalesOption = computed(() => {
               </el-table>
             </el-card>
           </el-col>
-          <el-col :span="10">
+          <el-col :xs="24" :sm="24" :lg="10">
             <el-card shadow="never" class="fill-card">
               <template #header>
                 <div class="card-head">

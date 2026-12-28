@@ -10,6 +10,7 @@ import com.gym.vo.SlotVO;
 import com.gym.vo.StudentVO;
 import com.gym.vo.TrainingRecordVO;
 import jakarta.servlet.http.HttpSession;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,13 +25,10 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/coach")
+@RequiredArgsConstructor
 public class CoachController {
 
     private final CoachService coachService;
-
-    public CoachController(CoachService coachService) {
-        this.coachService = coachService;
-    }
 
     private Long uid(HttpSession session) {
         return SessionUser.get(session).getId();

@@ -66,18 +66,6 @@
         WHERE m.id = #{id}
     </select>
 
-    <select id="findById" resultType="com.gym.pojo.Member">
-        SELECT * FROM member WHERE id = #{id}
-    </select>
-
-    <select id="findByIdForUpdate" resultType="com.gym.pojo.Member">
-        SELECT * FROM member WHERE id = #{id} FOR UPDATE
-    </select>
-
-    <select id="findByPhone" resultType="com.gym.pojo.Member">
-        SELECT * FROM member WHERE phone = #{phone} LIMIT 1
-    </select>
-
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO member (member_no, username, password_hash, name, gender, age, height_cm, weight_kg, phone, email,
                             status, joined_at, emergency_contact, notes, created_at, updated_at)
@@ -93,14 +81,6 @@
         WHERE id = #{id}
     </update>
 
-    <update id="updateStatus">
-        UPDATE member SET status = #{status}, updated_at = NOW() WHERE id = #{id}
-    </update>
-
-    <update id="updatePassword">
-        UPDATE member SET password_hash = #{passwordHash}, updated_at = NOW() WHERE id = #{id}
-    </update>
-
     <update id="updateProfile">
         UPDATE member
         SET name = #{name}, gender = #{gender}, age = #{age}, height_cm = #{heightCm}, weight_kg = #{weightKg},
@@ -108,10 +88,6 @@
             updated_at = NOW()
         WHERE id = #{id}
     </update>
-
-    <delete id="deleteById">
-        DELETE FROM member WHERE id = #{id}
-    </delete>
 
     <select id="countRelations" resultType="long">
         SELECT
@@ -127,5 +103,4 @@
         SELECT COALESCE(MAX(CAST(SUBSTRING(member_no, 2) AS UNSIGNED)), 1000)
         FROM member WHERE member_no REGEXP '^M[0-9]+$'
     </select>
-
 </mapper>

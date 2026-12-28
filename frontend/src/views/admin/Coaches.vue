@@ -1,7 +1,7 @@
 <script setup>
 import { nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import http from '@/api/http'
+import http, { cleanParams } from '@/api/http'
 import PageHeader from '@/components/PageHeader.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { formatCurrency, dayjs } from '@/utils/format'
@@ -99,14 +99,6 @@ const rules = {
   yearsExperience: [rangeRule('从业年限', 0, 60)],
   hourlyRate: [rangeRule('课时费', 0, 99999.99)],
   bio: [{ max: 1000, message: '个人简介不能超过 1000 个字符', trigger: 'blur' }],
-}
-
-function cleanParams(source) {
-  const params = {}
-  Object.entries(source).forEach(([key, value]) => {
-    if (value !== '' && value !== null && value !== undefined) params[key] = value
-  })
-  return params
 }
 
 async function load() {

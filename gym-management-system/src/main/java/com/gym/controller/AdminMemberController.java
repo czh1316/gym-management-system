@@ -5,6 +5,7 @@ import com.gym.common.PageResult;
 import com.gym.dto.Requests;
 import com.gym.service.AdminMemberService;
 import com.gym.vo.MemberVO;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -21,13 +22,10 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin/members")
+@RequiredArgsConstructor
 public class AdminMemberController {
 
     private final AdminMemberService service;
-
-    public AdminMemberController(AdminMemberService service) {
-        this.service = service;
-    }
 
     @GetMapping
     public ApiResponse<PageResult<MemberVO>> list(@RequestParam(required = false) String keyword,

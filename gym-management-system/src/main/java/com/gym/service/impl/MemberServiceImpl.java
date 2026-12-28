@@ -39,6 +39,7 @@ import com.gym.vo.MemberVenueVO;
 import com.gym.vo.PlanVO;
 import com.gym.vo.SlotVO;
 import com.gym.vo.TrainingRecordVO;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -62,6 +63,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * 会员端：首页、资料、打卡、课程/私教预约、会员卡。
  */
 @Service
+@RequiredArgsConstructor
 public class MemberServiceImpl implements MemberService {
 
     private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
@@ -79,26 +81,6 @@ public class MemberServiceImpl implements MemberService {
     private final SlotMapper slotMapper;
     private final TrainingRecordMapper trainingRecordMapper;
     private final StatsMapper statsMapper;
-    private final StatsAssembler statsAssembler;
-
-    public MemberServiceImpl(MemberMapper memberMapper, CardMapper cardMapper, CheckinMapper checkinMapper,
-                             VenueMapper venueMapper, EquipmentMapper equipmentMapper, BookingMapper bookingMapper,
-                             ClassMapper classMapper, CoachMapper coachMapper, SlotMapper slotMapper,
-                             TrainingRecordMapper trainingRecordMapper, StatsMapper statsMapper,
-                             StatsAssembler statsAssembler) {
-        this.memberMapper = memberMapper;
-        this.cardMapper = cardMapper;
-        this.checkinMapper = checkinMapper;
-        this.venueMapper = venueMapper;
-        this.equipmentMapper = equipmentMapper;
-        this.bookingMapper = bookingMapper;
-        this.classMapper = classMapper;
-        this.coachMapper = coachMapper;
-        this.slotMapper = slotMapper;
-        this.trainingRecordMapper = trainingRecordMapper;
-        this.statsMapper = statsMapper;
-        this.statsAssembler = statsAssembler;
-    }
 
     // ==================== 首页 / 资料 ====================
 
@@ -482,14 +464,13 @@ public class MemberServiceImpl implements MemberService {
         return bookingMapper.findClassBookingVO(booking.getId());
     }
 
-    @Override
-    public PageResult<BookingVO> listClassBookings(Long memberId, String scope, Integer page, Integer pageSize) {
+    private PageResult<BookingVO> listBookings(Long memberId, String type, String scope, Integer page, Integer pageSize) {
         int p = Params.page(page);
         int ps = Params.pageSize(pageSize, 10);
         String sc = normalizeScope(scope);
         Map<String, Object> q = new HashMap<>();
         q.put("memberId", memberId);
-        q.put("type", "CLASS");
+        q.put("type", type);
         q.put("scope", sc);
         q.put("offset", Params.offset(p, ps));
         q.put("pageSize", ps);
@@ -497,6 +478,11 @@ public class MemberServiceImpl implements MemberService {
         List<BookingVO> items = bookingMapper.findBookings(q);
         long total = bookingMapper.countBookings(q);
         return new PageResult<>(items, total, p, ps);
+    }
+
+    @Override
+    public PageResult<BookingVO> listClassBookings(Long memberId, String scope, Integer page, Integer pageSize) {
+        return listBookings(memberId, "CLASS", scope, page, pageSize);
     }
 
     @Override
@@ -621,19 +607,7 @@ public class MemberServiceImpl implements MemberService {
 
     @Override
     public PageResult<BookingVO> listCoachBookings(Long memberId, String scope, Integer page, Integer pageSize) {
-        int p = Params.page(page);
-        int ps = Params.pageSize(pageSize, 10);
-        String sc = normalizeScope(scope);
-        Map<String, Object> q = new HashMap<>();
-        q.put("memberId", memberId);
-        q.put("type", "COACH");
-        q.put("scope", sc);
-        q.put("offset", Params.offset(p, ps));
-        q.put("pageSize", ps);
-        q.put("orderAsc", "upcoming".equals(sc));
-        List<BookingVO> items = bookingMapper.findBookings(q);
-        long total = bookingMapper.countBookings(q);
-        return new PageResult<>(items, total, p, ps);
+        return listBookings(memberId, "COACH", scope, page, pageSize);
     }
 
     @Override

@@ -17,6 +17,7 @@ import com.gym.vo.EquipmentVO;
 import com.gym.vo.MemberCardVO;
 import com.gym.vo.PlanVO;
 import com.gym.vo.VenueVO;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,17 +33,12 @@ import java.util.Map;
  * 管理员：会员卡套餐、已发行会员卡、场地、器械。
  */
 @Service
+@RequiredArgsConstructor
 public class AdminCatalogServiceImpl implements AdminCatalogService {
 
     private final CardMapper cardMapper;
     private final VenueMapper venueMapper;
     private final EquipmentMapper equipmentMapper;
-
-    public AdminCatalogServiceImpl(CardMapper cardMapper, VenueMapper venueMapper, EquipmentMapper equipmentMapper) {
-        this.cardMapper = cardMapper;
-        this.venueMapper = venueMapper;
-        this.equipmentMapper = equipmentMapper;
-    }
 
     // ==================== 会员卡套餐 ====================
 

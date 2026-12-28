@@ -20,6 +20,7 @@ import com.gym.service.AdminClassService;
 import com.gym.vo.BookingVO;
 import com.gym.vo.ClassVO;
 import com.gym.vo.ConflictVO;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +34,7 @@ import java.util.Set;
  * 管理员：课程管理（含教练/场地冲突校验、取消释放名额）与全部预约管理。
  */
 @Service
+@RequiredArgsConstructor
 public class AdminClassServiceImpl implements AdminClassService {
 
     private static final Set<String> ALL_BOOKING_STATUSES =
@@ -43,15 +45,6 @@ public class AdminClassServiceImpl implements AdminClassService {
     private final CoachMapper coachMapper;
     private final VenueMapper venueMapper;
     private final SlotMapper slotMapper;
-
-    public AdminClassServiceImpl(ClassMapper classMapper, BookingMapper bookingMapper, CoachMapper coachMapper,
-                                 VenueMapper venueMapper, SlotMapper slotMapper) {
-        this.classMapper = classMapper;
-        this.bookingMapper = bookingMapper;
-        this.coachMapper = coachMapper;
-        this.venueMapper = venueMapper;
-        this.slotMapper = slotMapper;
-    }
 
     // ==================== 课程管理 ====================
 

@@ -6,6 +6,7 @@ import com.gym.dto.Requests;
 import com.gym.service.AdminCatalogService;
 import com.gym.vo.MemberCardVO;
 import com.gym.vo.PlanVO;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -21,13 +22,10 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/admin")
+@RequiredArgsConstructor
 public class AdminCardController {
 
     private final AdminCatalogService service;
-
-    public AdminCardController(AdminCatalogService service) {
-        this.service = service;
-    }
 
     @GetMapping("/card-plans")
     public ApiResponse<List<PlanVO>> listPlans() {

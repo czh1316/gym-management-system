@@ -48,10 +48,6 @@
         WHERE e.id = #{id}
     </select>
 
-    <select id="findById" resultType="com.gym.pojo.Equipment">
-        SELECT * FROM equipment WHERE id = #{id}
-    </select>
-
     <select id="findByIds" resultType="com.gym.pojo.Equipment">
         SELECT * FROM equipment
         WHERE id IN
@@ -85,21 +81,8 @@
         WHERE id = #{id}
     </update>
 
-    <update id="updateStatus">
-        UPDATE equipment SET status = #{status}, updated_at = NOW() WHERE id = #{id}
-    </update>
-
-    <delete id="deleteById">
-        DELETE FROM equipment WHERE id = #{id}
-    </delete>
-
-    <select id="countUsage" resultType="long">
-        SELECT COUNT(*) FROM checkin_equipment WHERE equipment_id = #{id}
-    </select>
-
     <select id="maxSeq" resultType="int">
         SELECT COALESCE(MAX(CAST(SUBSTRING(equipment_no, 3) AS UNSIGNED)), 0)
         FROM equipment WHERE equipment_no REGEXP '^EQ[0-9]+$'
     </select>
-
 </mapper>

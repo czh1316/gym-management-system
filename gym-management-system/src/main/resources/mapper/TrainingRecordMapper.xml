@@ -36,19 +36,10 @@
         WHERE tr.id = #{id}
     </select>
 
-    <select id="findById" resultType="com.gym.pojo.TrainingRecord">
-        SELECT * FROM training_record WHERE id = #{id}
-    </select>
-
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO training_record (member_id, coach_id, record_date, training_content, duration_minutes,
                                      intensity, notes, created_at)
         VALUES (#{memberId}, #{coachId}, #{recordDate}, #{trainingContent}, #{durationMinutes},
                 #{intensity}, #{notes}, NOW())
     </insert>
-
-    <delete id="deleteById">
-        DELETE FROM training_record WHERE id = #{id}
-    </delete>
-
 </mapper>

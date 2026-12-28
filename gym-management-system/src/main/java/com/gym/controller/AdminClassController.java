@@ -6,6 +6,7 @@ import com.gym.dto.Requests;
 import com.gym.service.AdminClassService;
 import com.gym.vo.BookingVO;
 import com.gym.vo.ClassVO;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,13 +19,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/admin")
+@RequiredArgsConstructor
 public class AdminClassController {
 
     private final AdminClassService service;
-
-    public AdminClassController(AdminClassService service) {
-        this.service = service;
-    }
 
     @GetMapping("/classes")
     public ApiResponse<PageResult<ClassVO>> listClasses(@RequestParam(required = false) String keyword,

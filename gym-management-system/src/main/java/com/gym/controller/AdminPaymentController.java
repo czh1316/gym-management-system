@@ -5,6 +5,7 @@ import com.gym.common.PageResult;
 import com.gym.dto.Requests;
 import com.gym.service.PaymentService;
 import com.gym.vo.PaymentVO;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,13 +18,10 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin/payments")
+@RequiredArgsConstructor
 public class AdminPaymentController {
 
     private final PaymentService service;
-
-    public AdminPaymentController(PaymentService service) {
-        this.service = service;
-    }
 
     @GetMapping
     public ApiResponse<PageResult<PaymentVO>> list(@RequestParam(required = false) String keyword,

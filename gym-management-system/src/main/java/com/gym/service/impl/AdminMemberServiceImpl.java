@@ -21,6 +21,7 @@ import com.gym.vo.CoachVO;
 import com.gym.vo.EquipmentBrief;
 import com.gym.vo.MemberCardVO;
 import com.gym.vo.MemberVO;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,6 +36,7 @@ import java.util.Map;
  * 管理员：会员管理、教练管理。
  */
 @Service
+@RequiredArgsConstructor
 public class AdminMemberServiceImpl implements AdminMemberService {
 
     private static final String DEFAULT_PASSWORD = "123456";
@@ -45,16 +47,6 @@ public class AdminMemberServiceImpl implements AdminMemberService {
     private final CheckinMapper checkinMapper;
     private final BookingMapper bookingMapper;
     private final SlotMapper slotMapper;
-
-    public AdminMemberServiceImpl(MemberMapper memberMapper, CoachMapper coachMapper, CardMapper cardMapper,
-                                  CheckinMapper checkinMapper, BookingMapper bookingMapper, SlotMapper slotMapper) {
-        this.memberMapper = memberMapper;
-        this.coachMapper = coachMapper;
-        this.cardMapper = cardMapper;
-        this.checkinMapper = checkinMapper;
-        this.bookingMapper = bookingMapper;
-        this.slotMapper = slotMapper;
-    }
 
     // ==================== 会员 ====================
 

@@ -18,6 +18,7 @@ import com.gym.vo.PaymentVO;
 import com.gym.vo.PlanVO;
 import com.gym.vo.SlotVO;
 import jakarta.servlet.http.HttpSession;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,15 +33,11 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/member")
+@RequiredArgsConstructor
 public class MemberController {
 
     private final MemberService memberService;
     private final PaymentService paymentService;
-
-    public MemberController(MemberService memberService, PaymentService paymentService) {
-        this.memberService = memberService;
-        this.paymentService = paymentService;
-    }
 
     private Long uid(HttpSession session) {
         return SessionUser.get(session).getId();

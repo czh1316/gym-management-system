@@ -4,7 +4,10 @@ import com.gym.pojo.ClassBooking;
 import com.gym.pojo.CoachBooking;
 import com.gym.vo.BookingVO;
 import com.gym.vo.ConflictVO;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -51,29 +54,38 @@ public interface BookingMapper {
                                             @Param("start") LocalDateTime start,
                                             @Param("end") LocalDateTime end);
 
+    @Select("SELECT * FROM class_booking WHERE id = #{id}")
     ClassBooking findClassBookingById(@Param("id") Long id);
 
+    @Select("SELECT * FROM class_booking WHERE id = #{id} FOR UPDATE")
     ClassBooking findClassBookingForUpdate(@Param("id") Long id);
 
     ClassBooking findActiveClassBooking(@Param("memberId") Long memberId, @Param("classId") Long classId);
 
     int insertClassBooking(ClassBooking booking);
 
+    @Update("UPDATE class_booking SET status = 'CANCELLED', cancelled_at = NOW() WHERE id = #{id} AND status = 'CONFIRMED'")
     int cancelClassBooking(@Param("id") Long id);
 
     int cancelConfirmedClassBookings(@Param("classId") Long classId);
 
+    @Delete("DELETE FROM class_booking WHERE class_id = #{classId}")
     int deleteClassBookings(@Param("classId") Long classId);
 
+    @Select("SELECT COUNT(*) FROM class_booking WHERE class_id = #{classId} AND status <> 'CANCELLED'")
     long countNonCancelledClassBookings(@Param("classId") Long classId);
 
+    @Select("SELECT COUNT(*) FROM class_booking WHERE class_id = #{classId} AND status = 'CONFIRMED'")
     long countConfirmedClassBookings(@Param("classId") Long classId);
 
+    @Select("SELECT * FROM coach_booking WHERE id = #{id}")
     CoachBooking findCoachBookingById(@Param("id") Long id);
 
+    @Select("SELECT * FROM coach_booking WHERE id = #{id} FOR UPDATE")
     CoachBooking findCoachBookingForUpdate(@Param("id") Long id);
 
     int insertCoachBooking(CoachBooking booking);
 
+    @Update("UPDATE coach_booking SET status = 'CANCELLED', updated_at = NOW() WHERE id = #{id} AND status = 'CONFIRMED'")
     int cancelCoachBooking(@Param("id") Long id);
 }

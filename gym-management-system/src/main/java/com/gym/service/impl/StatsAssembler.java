@@ -2,6 +2,7 @@ package com.gym.service.impl;
 
 import com.gym.common.Rules;
 import com.gym.mapper.StatsMapper;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -18,13 +19,10 @@ import java.util.Map;
  * 统计拼装器：把按月/按日聚合 SQL 的结果补齐为连续月份/日期序列，供总览、洞察、财务共用。
  */
 @Component
+@RequiredArgsConstructor
 public class StatsAssembler {
 
     private final StatsMapper statsMapper;
-
-    public StatsAssembler(StatsMapper statsMapper) {
-        this.statsMapper = statsMapper;
-    }
 
     /** 最近 6 个月（含当月，升序）收支趋势。 */
     public List<Map<String, Object>> revenueTrend() {
@@ -83,8 +81,15 @@ public class StatsAssembler {
         return result;
     }
 
-    public List<Map<String, Object>> popularClasses(int limit) {
-        List<Map<String, Object>> rows = statsMapper.popularClasses(limit);
+    public Map<String, Object> rankings(StatsMapper.Period period, int limit) {
+        return Map.of(
+                "popularClasses", popularClasses(period, limit),
+                "popularEquipment", popularEquipment(period, limit),
+                "cardSales", cardSales(period));
+    }
+
+    private List<Map<String, Object>> popularClasses(StatsMapper.Period period, int limit) {
+        List<Map<String, Object>> rows = statsMapper.popularClasses(period, limit);
         for (Map<String, Object> row : rows) {
             row.put("id", Rules.toLong(row.get("id")));
             row.put("bookings", Rules.toLong(row.get("bookings")));
@@ -94,8 +99,8 @@ public class StatsAssembler {
         return rows;
     }
 
-    public List<Map<String, Object>> popularEquipment(int limit) {
-        List<Map<String, Object>> rows = statsMapper.popularEquipment(limit);
+    private List<Map<String, Object>> popularEquipment(StatsMapper.Period period, int limit) {
+        List<Map<String, Object>> rows = statsMapper.popularEquipment(period, limit);
         for (Map<String, Object> row : rows) {
             row.put("id", Rules.toLong(row.get("id")));
             row.put("usageCount", Rules.toLong(row.get("usageCount")));
@@ -104,8 +109,8 @@ public class StatsAssembler {
         return rows;
     }
 
-    public List<Map<String, Object>> cardSales() {
-        List<Map<String, Object>> rows = statsMapper.cardSales();
+    private List<Map<String, Object>> cardSales(StatsMapper.Period period) {
+        List<Map<String, Object>> rows = statsMapper.cardSales(period);
         for (Map<String, Object> row : rows) {
             row.put("value", Rules.toLong(row.get("value")));
             row.put("amount", Rules.money(Rules.toDecimal(row.get("amount"))));

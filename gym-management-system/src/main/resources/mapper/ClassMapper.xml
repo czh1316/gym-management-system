@@ -62,14 +62,6 @@
         WHERE c.id = #{id}
     </select>
 
-    <select id="findById" resultType="com.gym.pojo.FitnessClass">
-        SELECT * FROM fitness_class WHERE id = #{id}
-    </select>
-
-    <select id="findByIdForUpdate" resultType="com.gym.pojo.FitnessClass">
-        SELECT * FROM fitness_class WHERE id = #{id} FOR UPDATE
-    </select>
-
     <sql id="memberClassWhere">
         WHERE c.status = 'OPEN' AND c.start_time &gt; NOW()
         <if test="keyword != null and keyword != ''">
@@ -126,26 +118,8 @@
         WHERE id = #{id}
     </update>
 
-    <update id="cancelClass">
-        UPDATE fitness_class SET status = 'CANCELLED', booked_count = 0, updated_at = NOW() WHERE id = #{id}
-    </update>
-
-    <update id="updateBookedCount">
-        UPDATE fitness_class SET booked_count = #{bookedCount}, updated_at = NOW() WHERE id = #{id}
-    </update>
-
-    <delete id="deleteById">
-        DELETE FROM fitness_class WHERE id = #{id}
-    </delete>
-
-    <select id="countFutureNonCancelledByVenue" resultType="long">
-        SELECT COUNT(*) FROM fitness_class
-        WHERE venue_id = #{venueId} AND status &lt;&gt; 'CANCELLED' AND start_time &gt; NOW()
-    </select>
-
     <select id="maxClassSeq" resultType="int">
         SELECT COALESCE(MAX(CAST(SUBSTRING(class_no, 4) AS UNSIGNED)), 0)
         FROM fitness_class WHERE class_no REGEXP '^CLS[0-9]+$'
     </select>
-
 </mapper>

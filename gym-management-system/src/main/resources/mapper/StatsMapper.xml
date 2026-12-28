@@ -2,10 +2,14 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.gym.mapper.StatsMapper">
 
+    <sql id="memberCounts">
+        (SELECT COUNT(*) FROM member) AS totalMembers,
+        (SELECT COUNT(*) FROM member WHERE status = 'ACTIVE') AS activeMembers
+    </sql>
+
     <select id="dashboardStats" resultType="java.util.LinkedHashMap">
         SELECT
-            (SELECT COUNT(*) FROM member) AS totalMembers,
-            (SELECT COUNT(*) FROM member WHERE status = 'ACTIVE') AS activeMembers,
+            <include refid="memberCounts"/>,
             (SELECT COUNT(*) FROM member
               WHERE joined_at &gt;= DATE_FORMAT(CURDATE(), '%Y-%m-01')) AS newMembersThisMonth,
             (SELECT COUNT(*) FROM coach) AS totalCoaches,
@@ -36,6 +40,7 @@
 
     <select id="rangeStats" resultType="java.util.LinkedHashMap">
         SELECT
+            <include refid="memberCounts"/>,
             (SELECT COUNT(*) FROM member WHERE joined_at &gt;= #{startDate} AND joined_at &lt;= #{endDate}) AS newMembers,
             (SELECT COUNT(*) FROM checkin
               WHERE checkin_time &gt;= #{startTs} AND checkin_time &lt; #{endTs}) AS totalCheckins,
@@ -80,6 +85,7 @@
 
     <select id="popularClasses" resultType="java.util.LinkedHashMap">
         SELECT c.id, c.name, c.category, co.name AS coachName,
+               DATE_FORMAT(c.start_time, '%Y-%m-%d %H:%i') AS sessionTime,
                CAST(SUM(CASE WHEN cb.status IN ('CONFIRMED', 'ATTENDED') THEN 1 ELSE 0 END) AS SIGNED) AS bookings,
                c.capacity,
                CAST(ROUND(SUM(CASE WHEN cb.status IN ('CONFIRMED', 'ATTENDED') THEN 1 ELSE 0 END) * 100.0 / c.capacity, 1) AS DECIMAL(10, 1)) AS fillRate
@@ -87,9 +93,12 @@
         JOIN coach co ON co.id = c.coach_id
         LEFT JOIN class_booking cb ON cb.class_id = c.id
         WHERE c.status &lt;&gt; 'CANCELLED'
+        <if test="period != null">
+            AND c.start_time &gt;= #{period.start} AND c.start_time &lt; #{period.end}
+        </if>
         GROUP BY c.id, c.name, c.category, co.name, c.capacity, c.start_time
         HAVING bookings &gt; 0
-        ORDER BY bookings DESC, c.start_time DESC
+        ORDER BY bookings DESC, c.start_time DESC, c.id DESC
         LIMIT #{limit}
     </select>
 
@@ -100,6 +109,9 @@
         FROM equipment e
         LEFT JOIN checkin_equipment ce ON ce.equipment_id = e.id
         LEFT JOIN checkin ck ON ck.id = ce.checkin_id
+        <if test="period != null">
+            WHERE ck.checkin_time &gt;= #{period.start} AND ck.checkin_time &lt; #{period.end}
+        </if>
         GROUP BY e.id, e.name, e.category
         ORDER BY usageCount DESC, e.id ASC
         LIMIT #{limit}
@@ -110,6 +122,9 @@
                COALESCE(SUM(mc.paid_amount), 0) AS amount
         FROM membership_plan p
         LEFT JOIN member_card mc ON mc.plan_id = p.id AND mc.status &lt;&gt; 'REFUNDED'
+        <if test="period != null">
+            WHERE mc.created_at &gt;= #{period.start} AND mc.created_at &lt; #{period.end}
+        </if>
         GROUP BY p.id, p.name, p.sort_order
         ORDER BY value DESC, p.sort_order ASC, p.id ASC
     </select>
@@ -119,10 +134,6 @@
         FROM member
         WHERE joined_at &gt;= #{fromDate}
         GROUP BY DATE_FORMAT(joined_at, '%Y-%m')
-    </select>
-
-    <select id="countMembersBefore" resultType="long">
-        SELECT COUNT(*) FROM member WHERE joined_at &lt; #{date}
     </select>
 
     <select id="weekdayDistribution" resultType="java.util.LinkedHashMap">
@@ -212,5 +223,4 @@
         GROUP BY DATE_FORMAT(checkin_time, '%Y-%m-%d')
         ORDER BY date ASC
     </select>
-
 </mapper>

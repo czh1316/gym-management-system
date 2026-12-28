@@ -13,7 +13,7 @@
 | 模块 | 技术 |
 | --- | --- |
 | 前端 | Vue 3、Vite 8、Vue Router 5、Element Plus 2、ECharts 6、Axios、dayjs |
-| 后端 | Java 17、Spring Boot 4.2.0、MyBatis 4.1.0、MySQL 8、HttpSession、PBKDF2 |
+| 后端 | Java 17、Spring Boot 4.2.0、MyBatis 4.1.0、MySQL 8、Lombok、HttpSession、PBKDF2、可选 Redis（Jedis） |
 | 数据库 | MySQL 8.0，16 张表 |
 
 ## 目录结构
@@ -54,6 +54,30 @@
 - **会员**：在登录页点击“立即注册”，自行填写账号、姓名、性别、手机号和密码；注册成功后自动登录。登录时可使用自定义账号、会员号或手机号。
 - **管理员 / 教练**：在登录页切换到对应角色，使用后台创建的账号和密码登录。
 - 登录页不再自动填充固定演示账号；种子数据内置初始管理员 `admin`（初始化密码 `123456`）以及演示教练、会员和业务数据，正式部署后请修改默认密码。
+
+## 注解开发与统计报表
+
+- 实体、视图对象、通用响应和分页对象使用 Lombok `@Data`。控制器和服务使用 `@RequiredArgsConstructor` 注入依赖。Maven 已配置注解处理器，本次构建使用 JDK 21，编译目标为 Java 17。
+- MyBatis 的简单查询和更新直接标在 Mapper 方法上，动态条件、复杂联表、结果映射保留在 XML。旧版本切换后若提示 AuthMapper 重复映射，请清理旧的 target 构建产物再打包。
+- 运营总览展示最近 7 日出勤、各场次有效预约和累计销售。数据洞察按 7、30、90 天统计，含今天。课程按开课时间，器械按打卡时间，卡种销售按发卡时间且排除已退款卡。收支趋势与会员增长固定展示近 6 个月。
+- 区间出勤率按到店会员去重人数除以当前活跃会员数计算。每日出勤率使用同一分母。器械时长表示关联打卡时长之和，同一次打卡涉及多件器械时，每件都会计入该次打卡的全部时长。
+
+### 可选 Redis 缓存
+
+默认关闭，未启用时只使用 MySQL。若已有 Redis，在启动后端的同一 PowerShell 会话中设置环境变量。若原后端正在运行，需先停止后端再重新启动。
+
+```powershell
+$env:GYM_REDIS_ENABLED = 'true'
+$env:GYM_REDIS_HOST = '127.0.0.1'
+$env:GYM_REDIS_PORT = '6379'
+$env:GYM_REDIS_PREFIX = 'gym-demo'
+```
+
+如需密码，使用 `GYM_REDIS_PASSWORD` 传入。不同数据库或环境共用 Redis 时，分别指定不同的 `GYM_REDIS_PREFIX`，默认前缀为 `gym`。关闭时将 `GYM_REDIS_ENABLED` 设为 `false` 并重启后端。
+
+Jedis 只缓存管理员数据洞察的汇总结果，按日期和天数区分，保留 30 秒。成功的业务写请求会切换缓存版本。页面“刷新”通过 `refresh=true` 重新查询并回填缓存。Redis 读写异常时返回 MySQL 查询结果，版本更新失败时旧值最多保留至原过期时间。登录会话、个人资料、预约明细和支付明细均不写入该缓存。
+
+参见[非功能需求检查与建议](docs/非功能需求检查与建议.md)。
 
 ## 说明
 

@@ -42,10 +42,6 @@
         WHERE v.id = #{id}
     </select>
 
-    <select id="findById" resultType="com.gym.pojo.Venue">
-        SELECT * FROM venue WHERE id = #{id}
-    </select>
-
     <select id="findOptions" resultType="java.util.LinkedHashMap">
         SELECT id, name, type, status FROM venue ORDER BY id ASC
     </select>
@@ -71,22 +67,4 @@
             description = #{description}, updated_at = NOW()
         WHERE id = #{id}
     </update>
-
-    <delete id="deleteById">
-        DELETE FROM venue WHERE id = #{id}
-    </delete>
-
-    <select id="countClassesByVenue" resultType="long">
-        SELECT COUNT(*) FROM fitness_class WHERE venue_id = #{id}
-    </select>
-
-    <select id="countEquipmentByVenue" resultType="long">
-        SELECT COUNT(*) FROM equipment WHERE venue_id = #{id}
-    </select>
-
-    <select id="countFutureNonCancelledByVenue" resultType="long">
-        SELECT COUNT(*) FROM fitness_class
-        WHERE venue_id = #{id} AND status &lt;&gt; 'CANCELLED' AND start_time &gt; NOW()
-    </select>
-
 </mapper>

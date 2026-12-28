@@ -7,6 +7,7 @@ import com.gym.dto.Requests;
 import com.gym.service.AdminFinanceService;
 import com.gym.vo.ExpenseVO;
 import jakarta.servlet.http.HttpSession;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,13 +21,10 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin/finance")
+@RequiredArgsConstructor
 public class AdminFinanceController {
 
     private final AdminFinanceService service;
-
-    public AdminFinanceController(AdminFinanceService service) {
-        this.service = service;
-    }
 
     @GetMapping("/summary")
     public ApiResponse<Map<String, Object>> summary() {

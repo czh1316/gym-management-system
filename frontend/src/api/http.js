@@ -45,4 +45,12 @@ http.interceptors.response.use(
   },
 )
 
+export function cleanParams(source) {
+  const params = {}
+  Object.entries(source).forEach(([key, value]) => {
+    if (value !== '' && value !== null && value !== undefined) params[key] = value
+  })
+  return params
+}
+
 export default http

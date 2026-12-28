@@ -1,7 +1,7 @@
 <script setup>
 import { nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import http from '@/api/http'
+import http, { cleanParams } from '@/api/http'
 import PageHeader from '@/components/PageHeader.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { formatDateTime, toApiDateTime, dayjs } from '@/utils/format'
@@ -72,14 +72,6 @@ const rules = {
     { type: 'number', min: 0, max: 5000, message: '消耗热量需在 0-5000 千卡之间', trigger: 'change' },
   ],
   description: [{ max: 1000, message: '课程简介不能超过 1000 个字符', trigger: 'blur' }],
-}
-
-function cleanParams(source) {
-  const params = {}
-  Object.entries(source).forEach(([key, value]) => {
-    if (value !== '' && value !== null && value !== undefined) params[key] = value
-  })
-  return params
 }
 
 async function load() {

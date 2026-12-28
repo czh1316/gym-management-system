@@ -8,6 +8,7 @@ import com.gym.mapper.CheckinMapper;
 import com.gym.service.AdminCheckinService;
 import com.gym.vo.CheckinVO;
 import com.gym.vo.EquipmentBrief;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -19,13 +20,10 @@ import java.util.Map;
  * 管理员：打卡记录查询与汇总。
  */
 @Service
+@RequiredArgsConstructor
 public class AdminCheckinServiceImpl implements AdminCheckinService {
 
     private final CheckinMapper checkinMapper;
-
-    public AdminCheckinServiceImpl(CheckinMapper checkinMapper) {
-        this.checkinMapper = checkinMapper;
-    }
 
     @Override
     public PageResult<CheckinVO> listCheckins(String keyword, Long venueId, String type, String startDate, String endDate,

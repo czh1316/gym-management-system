@@ -124,14 +124,6 @@
         ORDER BY s.start_time ASC
     </select>
 
-    <select id="findClassBookingById" resultType="com.gym.pojo.ClassBooking">
-        SELECT * FROM class_booking WHERE id = #{id}
-    </select>
-
-    <select id="findClassBookingForUpdate" resultType="com.gym.pojo.ClassBooking">
-        SELECT * FROM class_booking WHERE id = #{id} FOR UPDATE
-    </select>
-
     <select id="findActiveClassBooking" resultType="com.gym.pojo.ClassBooking">
         SELECT * FROM class_booking
         WHERE member_id = #{memberId} AND class_id = #{classId} AND status &lt;&gt; 'CANCELLED'
@@ -143,35 +135,10 @@
         VALUES (#{bookingNo}, #{classId}, #{memberId}, #{status}, NOW(), NOW())
     </insert>
 
-    <update id="cancelClassBooking">
-        UPDATE class_booking SET status = 'CANCELLED', cancelled_at = NOW()
-        WHERE id = #{id} AND status = 'CONFIRMED'
-    </update>
-
     <update id="cancelConfirmedClassBookings">
         UPDATE class_booking SET status = 'CANCELLED', cancelled_at = NOW()
         WHERE class_id = #{classId} AND status = 'CONFIRMED'
     </update>
-
-    <delete id="deleteClassBookings">
-        DELETE FROM class_booking WHERE class_id = #{classId}
-    </delete>
-
-    <select id="countNonCancelledClassBookings" resultType="long">
-        SELECT COUNT(*) FROM class_booking WHERE class_id = #{classId} AND status &lt;&gt; 'CANCELLED'
-    </select>
-
-    <select id="countConfirmedClassBookings" resultType="long">
-        SELECT COUNT(*) FROM class_booking WHERE class_id = #{classId} AND status = 'CONFIRMED'
-    </select>
-
-    <select id="findCoachBookingById" resultType="com.gym.pojo.CoachBooking">
-        SELECT * FROM coach_booking WHERE id = #{id}
-    </select>
-
-    <select id="findCoachBookingForUpdate" resultType="com.gym.pojo.CoachBooking">
-        SELECT * FROM coach_booking WHERE id = #{id} FOR UPDATE
-    </select>
 
     <insert id="insertCoachBooking" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO coach_booking (booking_no, member_id, coach_id, slot_id, start_time, end_time,
@@ -179,10 +146,4 @@
         VALUES (#{bookingNo}, #{memberId}, #{coachId}, #{slotId}, #{startTime}, #{endTime},
                 #{focus}, #{note}, #{status}, NOW(), NOW())
     </insert>
-
-    <update id="cancelCoachBooking">
-        UPDATE coach_booking SET status = 'CANCELLED', updated_at = NOW()
-        WHERE id = #{id} AND status = 'CONFIRMED'
-    </update>
-
 </mapper>

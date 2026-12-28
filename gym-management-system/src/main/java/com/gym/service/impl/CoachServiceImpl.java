@@ -24,6 +24,7 @@ import com.gym.vo.MemberVO;
 import com.gym.vo.SlotVO;
 import com.gym.vo.StudentVO;
 import com.gym.vo.TrainingRecordVO;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +43,7 @@ import java.util.Set;
  * 教练端：工作台、预约排期、学员、训练记录、可约时段。
  */
 @Service
+@RequiredArgsConstructor
 public class CoachServiceImpl implements CoachService {
 
     private final CoachMapper coachMapper;
@@ -51,18 +53,6 @@ public class CoachServiceImpl implements CoachService {
     private final TrainingRecordMapper trainingRecordMapper;
     private final SlotMapper slotMapper;
     private final StatsMapper statsMapper;
-
-    public CoachServiceImpl(CoachMapper coachMapper, BookingMapper bookingMapper, MemberMapper memberMapper,
-                            CheckinMapper checkinMapper, TrainingRecordMapper trainingRecordMapper,
-                            SlotMapper slotMapper, StatsMapper statsMapper) {
-        this.coachMapper = coachMapper;
-        this.bookingMapper = bookingMapper;
-        this.memberMapper = memberMapper;
-        this.checkinMapper = checkinMapper;
-        this.trainingRecordMapper = trainingRecordMapper;
-        this.slotMapper = slotMapper;
-        this.statsMapper = statsMapper;
-    }
 
     // ==================== 工作台 ====================
 

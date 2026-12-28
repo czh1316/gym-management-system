@@ -50,14 +50,6 @@
         WHERE po.id = #{id}
     </select>
 
-    <select id="findById" resultType="com.gym.pojo.PaymentOrder">
-        SELECT * FROM payment_order WHERE id = #{id}
-    </select>
-
-    <select id="findByIdForUpdate" resultType="com.gym.pojo.PaymentOrder">
-        SELECT * FROM payment_order WHERE id = #{id} FOR UPDATE
-    </select>
-
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO payment_order (order_no, member_id, plan_id, plan_name, amount, payment_method, status,
                                    transaction_no, card_id, remark, paid_at, created_at, updated_at)
@@ -72,22 +64,6 @@
         WHERE id = #{id} AND status = 'PENDING'
     </update>
 
-    <update id="updateCardId">
-        UPDATE payment_order SET card_id = #{cardId}, updated_at = NOW() WHERE id = #{id}
-    </update>
-
-    <update id="updateStatus">
-        UPDATE payment_order SET status = #{status}, updated_at = NOW() WHERE id = #{id}
-    </update>
-
-    <update id="cancelPending">
-        UPDATE payment_order SET status = 'CANCELLED', updated_at = NOW() WHERE id = #{id} AND status = 'PENDING'
-    </update>
-
-    <select id="countByOrderNo" resultType="int">
-        SELECT COUNT(*) FROM payment_order WHERE order_no = #{orderNo}
-    </select>
-
     <select id="stats" resultType="java.util.LinkedHashMap">
         SELECT
             COALESCE(SUM(CASE WHEN status = 'PAID' THEN amount ELSE 0 END), 0) AS totalIncome,
@@ -99,5 +75,4 @@
             COALESCE(SUM(CASE WHEN status = 'REFUNDED' THEN amount ELSE 0 END), 0) AS refundedAmount
         FROM payment_order
     </select>
-
 </mapper>

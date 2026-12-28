@@ -2,7 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import http from '@/api/http'
+import http, { cleanParams } from '@/api/http'
 import PageHeader from '@/components/PageHeader.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { formatDateTime, formatFullDateTime, formatTime, dayjs } from '@/utils/format'
@@ -20,14 +20,6 @@ const query = reactive({ type: 'ALL', status: '', scope: 'all', keyword: initial
 
 const detailVisible = ref(false)
 const detailRow = ref(null)
-
-function cleanParams(source) {
-  const params = {}
-  Object.entries(source).forEach(([key, value]) => {
-    if (value !== '' && value !== null && value !== undefined) params[key] = value
-  })
-  return params
-}
 
 async function load() {
   loading.value = true

@@ -3,7 +3,10 @@ package com.gym.mapper;
 import com.gym.pojo.Coach;
 import com.gym.vo.CoachVO;
 import com.gym.vo.MemberCoachVO;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 import java.util.Map;
@@ -16,8 +19,10 @@ public interface CoachMapper {
 
     CoachVO findCoachVO(@Param("id") Long id);
 
+    @Select("SELECT * FROM coach WHERE id = #{id}")
     Coach findById(@Param("id") Long id);
 
+    @Select("SELECT * FROM coach WHERE username = #{username} LIMIT 1")
     Coach findByUsername(@Param("username") String username);
 
     long countByUsername(@Param("username") String username, @Param("excludeId") Long excludeId);
@@ -41,16 +46,21 @@ public interface CoachMapper {
 
     int update(Coach coach);
 
+    @Update("UPDATE coach SET status = #{status}, updated_at = NOW() WHERE id = #{id}")
     int updateStatus(@Param("id") Long id, @Param("status") String status);
 
+    @Update("UPDATE coach SET password_hash = #{passwordHash}, updated_at = NOW() WHERE id = #{id}")
     int updatePassword(@Param("id") Long id, @Param("passwordHash") String passwordHash);
 
+    @Delete("DELETE FROM coach WHERE id = #{id}")
     int deleteById(@Param("id") Long id);
 
     /** 课程/私教预约/训练记录/可约时段 的总引用数。 */
     long countRelations(@Param("id") Long id);
 
+    @Select("SELECT COALESCE(MAX(CAST(SUBSTRING(coach_no, 2) AS UNSIGNED)), 0) FROM coach WHERE coach_no REGEXP '^C[0-9]+$'")
     int maxCoachSeq();
 
+    @Select("SELECT COALESCE(MAX(CAST(SUBSTRING(username, 6) AS UNSIGNED)), 0) FROM coach WHERE username REGEXP '^coach[0-9]+$'")
     int maxUsernameSeq();
 }

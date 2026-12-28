@@ -1,6 +1,7 @@
 package com.gym.mapper;
 
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -11,6 +12,9 @@ import java.util.Map;
  * 运营统计聚合查询（管理员总览/数据洞察、教练工作台、会员出勤趋势）。
  */
 public interface StatsMapper {
+
+    /** 日期范围前闭后开。总览查累计排行时不指定范围。 */
+    record Period(LocalDateTime start, LocalDateTime end) {}
 
     Map<String, Object> dashboardStats();
 
@@ -23,14 +27,15 @@ public interface StatsMapper {
 
     List<Map<String, Object>> dailyAttendance(@Param("startTs") LocalDateTime startTs, @Param("endTs") LocalDateTime endTs);
 
-    List<Map<String, Object>> popularClasses(@Param("limit") int limit);
+    List<Map<String, Object>> popularClasses(@Param("period") Period period, @Param("limit") int limit);
 
-    List<Map<String, Object>> popularEquipment(@Param("limit") int limit);
+    List<Map<String, Object>> popularEquipment(@Param("period") Period period, @Param("limit") int limit);
 
-    List<Map<String, Object>> cardSales();
+    List<Map<String, Object>> cardSales(@Param("period") Period period);
 
     List<Map<String, Object>> newMembersByMonth(@Param("fromDate") LocalDate fromDate);
 
+    @Select("SELECT COUNT(*) FROM member WHERE joined_at < #{date}")
     long countMembersBefore(@Param("date") LocalDate date);
 
     List<Map<String, Object>> weekdayDistribution(@Param("startTs") LocalDateTime startTs, @Param("endTs") LocalDateTime endTs);

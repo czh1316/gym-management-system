@@ -9,6 +9,7 @@ import com.gym.mapper.FinanceMapper;
 import com.gym.pojo.ExpenseRecord;
 import com.gym.service.AdminFinanceService;
 import com.gym.vo.ExpenseVO;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,17 +26,13 @@ import java.util.regex.Pattern;
  * 管理员：收支管理（月度汇总、支出记录）。
  */
 @Service
+@RequiredArgsConstructor
 public class AdminFinanceServiceImpl implements AdminFinanceService {
 
     private static final Pattern MONTH_PATTERN = Pattern.compile("^\\d{4}-(0[1-9]|1[0-2])$");
 
     private final FinanceMapper financeMapper;
     private final StatsAssembler statsAssembler;
-
-    public AdminFinanceServiceImpl(FinanceMapper financeMapper, StatsAssembler statsAssembler) {
-        this.financeMapper = financeMapper;
-        this.statsAssembler = statsAssembler;
-    }
 
     @Override
     public Map<String, Object> summary() {
