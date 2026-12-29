@@ -68,7 +68,7 @@ async function submit() {
 </script>
 
 <template>
-  <AuthLayout class="login-page">
+  <AuthLayout class="login-page" autoplay expand-on-hover>
     <section class="login-card" :data-role="currentRole.role">
       <nav class="login-portals" aria-label="切换登录身份">
         <button v-for="item in otherRoles" :key="item.role" type="button"

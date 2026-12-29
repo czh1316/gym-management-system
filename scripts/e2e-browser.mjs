@@ -427,10 +427,12 @@ async function readDemoNames(page) {
 // ═══════════════════════════════════════════════════════════════════════════
 async function phaseLogin(browser) {
   setGroup('1. 登录页 · 会员主入口 / 角色切换 / 演示账号 / 管理员登录')
-  const ctx = await browser.newContext({ viewport: DESKTOP, locale: 'zh-CN', timezoneId: 'Asia/Shanghai' })
+  const ctx = await browser.newContext({ viewport: DESKTOP, locale: 'zh-CN', timezoneId: 'Asia/Shanghai', reducedMotion: 'no-preference' })
   const page = await ctx.newPage()
   watchPage(page, 'admin')
   await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded' })
+  const moveToForm = () => page.mouse.move(DESKTOP.width * 0.8, DESKTOP.height / 2)
+  await moveToForm()
   await page.waitForLoadState('networkidle', { timeout: 9000 }).catch(() => {})
   await page.locator('.login-card').waitFor({ state: 'visible', timeout: 8000 })
   await page.waitForTimeout(700)
@@ -463,16 +465,57 @@ async function phaseLogin(browser) {
 
   await shot(page, 'e2e-01-login.png')
   await assertNoOverflow(page, '登录页')
-  const photo = page.locator('.auth-photo')
-  await photo.evaluate(img => img.decode())
-  const initialPhoto = await photo.getAttribute('src')
+  const visual = page.locator('.auth-visual')
+  const markers = visual.locator('.slide-position button')
+  const slide = async () => Number(await visual.getAttribute('data-slide'))
+  const photo = () => visual.locator('.auth-photo.is-current').evaluate(async img => {
+    await img.decode()
+    return img.currentSrc
+  })
+  const start = await slide()
+  await page.locator(`.auth-visual[data-slide="${(start + 1) % 3}"]`).waitFor({ timeout: 8500 })
+  await page.getByRole('button', { name: '暂停轮播' }).click()
+  const paused = await slide()
+  const pausedPhoto = await photo()
+  const play = page.getByRole('button', { name: '播放轮播' })
+  check('登录主图自动轮播到下一张', paused === (start + 1) % 3)
+  check('暂停后显示播放按钮并停止计时动画', await play.isVisible() && await visual.locator('.slide-progress').count() === 0)
   await page.getByRole('button', { name: '下一张训练图' }).click()
-  await photo.evaluate(img => img.decode())
-  check('下一张训练图可加载且已切换', await photo.getAttribute('src') !== initialPhoto)
+  check('下一张训练图可加载且已切换', await slide() === (paused + 1) % 3 && await photo() !== pausedPhoto)
   await page.getByRole('button', { name: '上一张训练图' }).click()
-  await photo.evaluate(img => img.decode())
-  check('上一张训练图可回到首图', await photo.getAttribute('src') === initialPhoto)
+  check('上一张训练图可回到暂停位置', await slide() === paused && await photo() === pausedPhoto)
+  await markers.nth(start).click()
+  check('点击指示条可跳转且只有选中位置高亮', await slide() === start && await photo() !== pausedPhoto &&
+    await markers.count() === 3 && await markers.nth(start).getAttribute('aria-current') === 'true' &&
+    await visual.locator('.slide-position button[aria-current="false"]').count() === 2)
+  await play.click()
+  check('播放按钮可恢复轮播', await page.getByRole('button', { name: '暂停轮播' }).isVisible())
   const inputs = page.locator('.login-form input')
+  // 轮播控制按钮也在左侧热区，先移回表单并等到先前的过渡结束。
+  const galleryFits = expanded => page.waitForFunction(full => {
+    const area = document.querySelector('.auth-visual').getBoundingClientRect()
+    const gallery = document.querySelector('.auth-gallery').getBoundingClientRect()
+    return Math.abs(gallery.left) <= 2 && Math.abs(gallery.width - (full ? innerWidth : area.width)) <= 2
+  }, expanded, { timeout: 3500 }).then(() => true, err => {
+    if (err.name !== 'TimeoutError') throw err
+    return false
+  })
+  await moveToForm()
+  check('登录主图初始收在左侧热区内', await galleryFits(false))
+  const area = await visual.boundingBox()
+  const hoverPhoto = () => page.mouse.move(area.x + area.width / 2, area.y + area.height / 2)
+  await inputs.first().fill('sample-account')
+  await inputs.first().blur()
+  await hoverPhoto()
+  check('鼠标停在左侧主图后轮播铺满视口', await galleryFits(true))
+  await moveToForm()
+  check('移回登录区域后主图收起且账号保留', await galleryFits(false) && await inputs.first().inputValue() === 'sample-account')
+  await hoverPhoto()
+  check('再次悬停可重新展开主图', await galleryFits(true))
+  await page.keyboard.press('Escape')
+  check('鼠标未移出时按 Esc 可收起主图', await galleryFits(false))
+  await moveToForm()
+  await inputs.first().fill('')
   await page.locator('.login-button').click()
   const loginError = page.locator('.login-error')
   await loginError.waitFor({ state: 'visible', timeout: 4000 })
