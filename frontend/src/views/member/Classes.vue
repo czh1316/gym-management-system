@@ -1,5 +1,7 @@
 <script setup>
 import ClassAvailability from './ClassAvailability.vue'
+import ClassCard from './ClassCard.vue'
+import { useRoute, useRouter } from 'vue-router'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '@/api/http'
@@ -30,6 +32,8 @@ const rows = ref([])
 const total = ref(0)
 const bookingId = ref(null)
 
+const route = useRoute()
+const router = useRouter()
 const query = reactive({
   keyword: '',
   category: '',
@@ -55,7 +59,13 @@ function durationMinutes(row) {
   return Math.max(0, dayjs(row.endTime).diff(dayjs(row.startTime), 'minute'))
 }
 
+let latestRequest = 0
+onBeforeUnmount(() => { latestRequest++ })
+
 async function load() {
+  const request = ++latestRequest
+  const session = route.query.session
+  const entry = route.fullPath
   loading.value = true
   error.value = ''
   try {
@@ -64,15 +74,24 @@ async function load() {
         keyword: query.keyword.trim() || undefined,
         category: query.category || undefined,
         page: query.page,
-        pageSize: query.pageSize,
+        // 与首页的推荐范围一致，弹窗关闭后仍按正常页数浏览。
+        pageSize: session ? 100 : query.pageSize,
       },
     })
-    rows.value = result?.items || []
+    if (request !== latestRequest) return
+    const items = result?.items || []
+    rows.value = items.slice(0, query.pageSize)
     total.value = result?.total || 0
+    if (session && route.fullPath === entry) {
+      const selected = items.find(row => String(row.id) === session)
+      if (selected) openDetail(selected)
+      else ElMessage.info('该场次已更新，请重新选择上课时间')
+      router.replace({ path: '/member/classes' })
+    }
   } catch (err) {
-    error.value = err?.message || '课程列表加载失败'
+    if (request === latestRequest) error.value = err?.message || '课程列表加载失败'
   } finally {
-    loading.value = false
+    if (request === latestRequest) loading.value = false
   }
 }
 
@@ -164,26 +183,11 @@ onMounted(load)
 
       <div v-if="layout === '卡片'" v-loading="loading" class="session-grid">
         <el-empty v-if="!loading && !rows.length" :description="emptyText" />
-        <el-card v-for="row in rows" :key="row.id" class="session" shadow="never">
-          <template #header>
-            <div class="card-head">
-              <el-text tag="b">{{ row.name }}</el-text>
-              <ClassAvailability :row="row" />
-            </div>
-          </template>
-          <el-descriptions :column="1">
-            <el-descriptions-item label="时间">
-              {{ formatDate(row.startTime, 'MM-DD') }} {{ formatTimeRange(row.startTime, row.endTime) }}
-            </el-descriptions-item>
-            <el-descriptions-item label="教练">{{ row.coachName }}</el-descriptions-item>
-            <el-descriptions-item label="场地">{{ row.venueName }}</el-descriptions-item>
-            <el-descriptions-item>余位 {{ row.availableSeats }} 个</el-descriptions-item>
-          </el-descriptions>
-          <el-space wrap>
-            <el-button @click="openDetail(row)">查看详情</el-button>
-            <el-button v-if="canBook(row)" type="primary" :loading="bookingId === row.id" @click="book(row)">立即预约</el-button>
-          </el-space>
-        </el-card>
+        <ClassCard v-for="row in rows" :key="row.id" :row="row">
+          <el-button :aria-describedby="'course-' + row.id" @click="openDetail(row)">查看详情</el-button>
+          <el-button v-if="canBook(row)" :aria-describedby="'course-' + row.id" type="primary"
+            :loading="bookingId === row.id" @click="book(row)">立即预约</el-button>
+        </ClassCard>
       </div>
       <el-table v-else
         v-loading="loading"
@@ -292,15 +296,5 @@ onMounted(load)
 }
 .session-grid .el-empty {
   grid-column: 1 / -1;
-}
-.session {
-  min-width: 0;
-}
-.card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 </style>

@@ -105,22 +105,25 @@ async function main() {
   r = await admin.login('ADMIN', 'admin');
   check('admin 登录会话', ok(r), r);
   r = await coach.login('COACH', 'coach01');
-  check('教练 coach01/123456 登录成功', ok(r) && data(r).role === 'COACH' && data(r).coachNo === 'C001' && data(r).name === '徐曼', r);
+  const coachName = data(r)?.name;
+  check('教练 coach01/123456 登录成功', ok(r) && data(r).role === 'COACH' && data(r).coachNo === 'C001' && typeof coachName === 'string' && coachName.trim().length > 0, r);
   r = await coach.get('/api/auth/me');
-  check('教练 /me 正常', ok(r) && data(r).role === 'COACH', r);
+  check('教练 /me 正常', ok(r) && data(r).role === 'COACH' && data(r).name === coachName, r);
   r = await coach.get('/api/admin/dashboard');
   check('教练访问管理员接口 -> 403', r.status === 403, r);
   r = await member.login('MEMBER', 'M1001');
-  check('会员 M1001/123456 登录成功', ok(r) && data(r).role === 'MEMBER' && data(r).memberNo === 'M1001' && data(r).name === '陆明哲', r);
+  const memberName = data(r)?.name;
+  check('会员 M1001/123456 登录成功', ok(r) && data(r).role === 'MEMBER' && data(r).memberNo === 'M1001' && typeof memberName === 'string' && memberName.trim().length > 0, r);
   r = await member.get('/api/auth/me');
-  check('会员 /me 正常', ok(r) && data(r).memberNo === 'M1001', r);
+  check('会员 /me 正常', ok(r) && data(r).memberNo === 'M1001' && data(r).name === memberName, r);
   r = await member.get('/api/admin/members');
   check('会员访问管理员接口 -> 403', r.status === 403, r);
   r = await member.get('/api/coach/dashboard');
   check('会员访问教练接口 -> 403', r.status === 403, r);
   const phoneClient = new Client('phone');
-  r = await phoneClient.login('MEMBER', '18201789710');
-  check('会员手机号登录成功', ok(r) && data(r).memberNo === 'M1001', r);
+  const memberProfile = data(await member.get('/api/member/profile'));
+  r = await phoneClient.login('MEMBER', memberProfile?.phone);
+  check('会员手机号登录成功', ok(r) && data(r).memberNo === 'M1001' && data(r).name === memberName && data(r).id === memberProfile?.id, r);
   r = await guest.login('MEMBER', 'M1012');
   check('冻结会员 M1012 登录 -> 403 提示已冻结', r.status === 403 && /冻结/.test(msg(r) || ''), r);
   r = await guest.login('COACH', 'coach06');
@@ -160,8 +163,8 @@ async function main() {
   check('会员分页列表', ok(r) && data(r).items?.length === 5 && data(r).total >= 12 && data(r).page === 1 && data(r).pageSize === 5, data(r));
   r = await admin.get('/api/admin/members?keyword=M1001');
   check('会员关键字检索 M1001 含有效卡信息', ok(r) && data(r).items?.some((m) => m.memberNo === 'M1001' && m.activeCardName === '尊享年卡' && m.remainingSessions === null), data(r)?.items?.[0]);
-  r = await admin.get('/api/admin/members/options?keyword=周');
-  check('会员下拉 options', ok(r) && Array.isArray(data(r)) && data(r).length >= 1 && 'memberNo' in data(r)[0], data(r));
+  r = await admin.get('/api/admin/members/options?keyword=' + encodeURIComponent(memberName));
+  check('会员下拉 options', ok(r) && Array.isArray(data(r)) && data(r).some((m) => m.memberNo === 'M1001' && m.name === memberName), data(r));
   r = await admin.get('/api/admin/members/1');
   check('会员详情 {member,cards,checkins,bookings}', ok(r) && data(r).member?.memberNo === 'M1001' && Array.isArray(data(r).cards) && data(r).checkins?.length === 8 && data(r).bookings?.length === 8 && data(r).checkins?.[0]?.equipment !== undefined, { ck: data(r)?.checkins?.length, bk: data(r)?.bookings?.length, card: data(r)?.cards?.length });
   r = await admin.get('/api/admin/members/999999');
@@ -208,7 +211,9 @@ async function main() {
   r = await admin.get('/api/admin/coaches?page=1&pageSize=20');
   check('教练分页列表含 studentCount/upcomingSessions', ok(r) && data(r).items?.length >= 6 && data(r).items.find((c) => c.username === 'coach01')?.studentCount > 0, data(r)?.items?.find((c) => c.username === 'coach01'));
   r = await admin.get('/api/admin/coaches/options');
-  check('教练下拉 options', ok(r) && Array.isArray(data(r)) && data(r).length >= 6 && 'coachNo' in data(r)[0], data(r));
+  const coachOptions = Array.isArray(data(r)) ? data(r) : [];
+  const coach05 = coachOptions.find((c) => c.coachNo === 'C005');
+  check('教练下拉 options', ok(r) && coachOptions.length >= 6 && coach05?.id === 5 && coach05.name && coachOptions.some((c) => c.coachNo === 'C001' && c.name === coachName), data(r));
   const tempCoachUsername = `smokec${S}`.toLowerCase();
   r = await admin.post('/api/admin/coaches', { name: `冒烟教练${S}`, gender: '男', phone: '186' + phoneSuffix, email: `smoke_c_${S}@yuefit.cn`, username: tempCoachUsername, password: '123456', specialty: '体能训练', title: '测试教练', yearsExperience: 5, hourlyRate: 300, hireDate: dayStr(-30), bio: 'API 冒烟临时教练' });
   const tempCoach = data(r);
@@ -380,8 +385,18 @@ async function main() {
   // 会员资料编辑
   r = await tempClient.put('/api/member/profile', { name: `冒烟会员${S}改`, gender: '男', age: 31, heightCm: 177, weightKg: 72.5, phone: tempMemberPhone, email: `smoke_${S}@yuefit.cn`, emergencyContact: '新联系人', notes: '资料已更新' });
   check('会员编辑个人资料', ok(r) && Number(data(r).heightCm) === 177 && data(r).email === `smoke_${S}@yuefit.cn`, r);
-  r = await member.put('/api/member/profile', { name: '陆明哲', gender: '男', age: 28, heightCm: 178, weightKg: 72, phone: '18370044205' });
-  check('会员资料修改为他人手机号 -> 409', r.status === 409, r);
+  // 使用另一名种子会员当前的手机号验证冲突，其余字段沿用已登录会员的资料。
+  const secondMember = data(await admin.get('/api/admin/members/2'))?.member;
+  const collision = memberProfile?.memberNo === 'M1001' && secondMember?.memberNo === 'M1002'
+    && secondMember.phone && secondMember.phone !== memberProfile.phone;
+  r = null;
+  if (collision) {
+    const { name, gender, age, heightCm, weightKg, email, emergencyContact, notes } = memberProfile;
+    r = await member.put('/api/member/profile', {
+      name, gender, age, heightCm, weightKg, phone: secondMember.phone, email, emergencyContact, notes,
+    });
+  }
+  check('会员资料修改为他人手机号 -> 409', r?.status === 409, r);
 
   // ============================================================
   section('6. 会员打卡');
@@ -449,10 +464,10 @@ async function main() {
   if (!ok(r) && r.status === 409) {
     skip('临时课程创建（coach05 该时段被占）', msg(r));
   } else {
-    check('新增课程 -> ClassVO（CLS 编号、OPEN、bookedCount 0）', ok(r) && /^CLS\d{3}$/.test(tempClass?.classNo || '') && tempClass?.status === 'OPEN' && tempClass?.bookedCount === 0 && tempClass?.availableSeats === 5 && tempClass?.coachName === '梁昊然' && tempClass?.venueName === tempVenueName, tempClass);
+    check('新增课程 -> ClassVO（CLS 编号、OPEN、bookedCount 0）', ok(r) && /^CLS\d{3}$/.test(tempClass?.classNo || '') && tempClass?.status === 'OPEN' && tempClass?.bookedCount === 0 && tempClass?.availableSeats === 5 && tempClass?.coachId === coach05?.id && tempClass?.coachName === coach05?.name && tempClass?.venueName === tempVenueName, tempClass);
   }
   r = await admin.post('/api/admin/classes', { name: '冒烟教练冲突', category: '体能训练', coachId: 5, venueId: 1, startTime: classStart, endTime: classEnd, capacity: 5, calories: 300, difficulty: '初级' });
-  check('新增课程教练时段冲突 -> 409（中文原因）', r.status === 409 && /教练/.test(msg(r) || '') && /梁昊然|已有/.test(msg(r) || ''), r);
+  check('新增课程教练时段冲突 -> 409（中文原因）', r.status === 409 && /教练/.test(msg(r) || '') && ((coach05?.name && msg(r).includes(coach05.name)) || msg(r).includes('已有')), r);
   r = await admin.post('/api/admin/classes', { name: '冒烟场地冲突', category: '体能训练', coachId: 2, venueId: tempVenue?.id, startTime: classStart, endTime: classEnd, capacity: 5, calories: 300, difficulty: '初级' });
   check('新增课程场地时段冲突 -> 409（中文原因）', r.status === 409 && /场地/.test(msg(r) || ''), r);
   r = await admin.post('/api/admin/classes', { name: '冒烟停用教练', category: '体能训练', coachId: 6, venueId: tempVenue?.id, startTime: at(2, '15:00'), endTime: at(2, '16:00'), capacity: 5, calories: 300, difficulty: '初级' });
@@ -690,7 +705,7 @@ async function main() {
   check('教练训练记录列表仅自己创建', ok(r) && data(r).items?.length >= 3 && data(r).items.every((t) => t.coachId === 1), data(r)?.items?.length);
   r = await coach.post('/api/coach/training-records', { memberId: 1, recordDate: TODAY, trainingContent: `冒烟训练记录${S}`, durationMinutes: 45, intensity: 'MEDIUM', notes: 'API 冒烟' });
   const tr = data(r);
-  check('教练新增训练记录 -> TrainingRecordVO', ok(r) && tr?.memberId === 1 && tr?.coachId === 1 && tr?.memberName === '陆明哲' && tr?.recordDate === TODAY && tr?.trainingContent === `冒烟训练记录${S}`, r);
+  check('教练新增训练记录 -> TrainingRecordVO', ok(r) && tr?.memberId === 1 && tr?.coachId === 1 && tr?.memberName === memberName && tr?.recordDate === TODAY && tr?.trainingContent === `冒烟训练记录${S}`, r);
   r = await coach.post('/api/coach/training-records', { memberId: 1, recordDate: dayStr(1), trainingContent: '未来日期', durationMinutes: 45, intensity: 'MEDIUM' });
   check('训练记录日期晚于今天 -> 400', r.status === 400, r);
   r = await coach.post('/api/coach/training-records', { memberId: 1, recordDate: TODAY, trainingContent: '   ', durationMinutes: 45, intensity: 'MEDIUM' });
@@ -787,8 +802,8 @@ async function main() {
   check('管理员预约列表 COACH', ok(r) && data(r).items?.length >= 6 && data(r).items.every((b) => b.type === 'COACH' && b.coachName), data(r)?.items?.length);
   r = await admin.get('/api/admin/bookings?type=CLASS&status=ATTENDED&pageSize=100');
   check('管理员预约列表 CLASS+ATTENDED', ok(r) && data(r).items?.length >= 10 && data(r).items.every((b) => b.type === 'CLASS' && b.status === 'ATTENDED'), data(r)?.items?.length);
-  r = await admin.get('/api/admin/bookings?keyword=' + encodeURIComponent('陆明哲') + '&pageSize=100');
-  check('管理员预约列表 keyword=会员名', ok(r) && data(r).items?.length > 0 && data(r).items.every((b) => b.memberName === '陆明哲'), data(r)?.items?.length);
+  r = await admin.get('/api/admin/bookings?keyword=' + encodeURIComponent(memberName) + '&pageSize=100');
+  check('管理员预约列表 keyword=会员名', ok(r) && data(r).items?.some((b) => b.memberNo === 'M1001' && b.memberName === memberName) && data(r).items.every((b) => [b.memberName, b.coachName, b.itemName, b.focus].some(field => field?.includes(memberName))), data(r)?.items?.length);
   r = await admin.get('/api/admin/bookings?type=BAD');
   check('管理员预约列表非法 type -> 400', r.status === 400, r);
   // 管理员取消私教预约：临时会员先预约一个私教时段，再由管理员取消

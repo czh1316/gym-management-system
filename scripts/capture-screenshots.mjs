@@ -18,9 +18,9 @@ const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Applic
 fs.mkdirSync(OUT, { recursive: true })
 
 const DEMO = {
-  ADMIN: { account: 'admin', password: '123456', name: '陈伟' },
-  COACH: { account: 'coach01', password: '123456', name: '徐曼' },
-  MEMBER: { account: 'M1001', password: '123456', name: '陆明哲' },
+  ADMIN: { account: 'admin', password: '123456' },
+  COACH: { account: 'coach01', password: '123456' },
+  MEMBER: { account: 'M1001', password: '123456' },
 }
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true })
@@ -54,7 +54,8 @@ async function newSession(role, viewport = { width: 1440, height: 960 }) {
 
 async function openPage(page, route, role) {
   await page.goto(`${FRONT}${route}`, { waitUntil: 'domcontentloaded' })
-  await page.waitForSelector('.work-header h1, .login-card, .register-card', { timeout: 15000 })
+  const selector = route === '/login' ? '.login-card[data-role="MEMBER"] .login-title' : '.work-header h1, .register-card'
+  await page.waitForSelector(selector, { timeout: 15000 })
   await page.waitForLoadState('networkidle').catch(() => {})
   await page.evaluate(() => document.fonts?.ready).catch(() => {})
   await page.waitForTimeout(900)
@@ -91,6 +92,12 @@ try {
   const desktop = await newSession(null)
   await openPage(desktop.page, '/login', 'VISITOR')
   await shot(desktop.page, 'login.png')
+  for (const role of ['COACH', 'ADMIN']) {
+    await desktop.page.locator(`button[data-login-role="${role}"]`).click()
+    await desktop.page.locator(`.login-card[data-role="${role}"] .login-title`).waitFor()
+    await desktop.page.waitForLoadState('networkidle')
+    await shot(desktop.page, `login-${role.toLowerCase()}.png`)
+  }
   await desktop.context.close()
 
   const mobileLogin = await newSession(null, { width: 390, height: 844 })
