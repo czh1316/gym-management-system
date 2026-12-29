@@ -125,4 +125,5 @@ Jedis 只缓存管理员数据洞察的汇总结果，按日期和天数区分�
 - 支付为模拟支付，不接入真实支付渠道。
 - 密码使用 PBKDF2-HMAC-SHA256 加盐存储。
 - 课程/私教/排课有服务端冲突检测；统计与演示日期基于 `CURDATE()`、`NOW()` 相对生成。
-- `scripts/` 中的 `smoke-api.mjs`、`e2e-browser.mjs` 可用于本地验收；如测试改动了数据，重新执行 `./scripts/init-db.ps1` 即可恢复演示库。
+- `scripts/smoke-api.mjs` 和 `scripts/e2e-browser.mjs` 用于本地验收。测试会写入业务数据，建议使用独立测试库。
+- `gym-management-system/scripts/` 下的 `api-smoke.mjs` 和 `concurrency-check.mjs` 默认连接 `http://localhost:8081`。可用第一个命令行参数或 `API_BASE` 指定本机 HTTP 或 HTTPS 根地址，只接受 `localhost`、`127.0.0.1`、`[::1]` 和可选端口，不跟随重定向。

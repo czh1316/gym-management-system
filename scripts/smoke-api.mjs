@@ -15,7 +15,13 @@
  */
 import { writeFileSync } from 'node:fs'
 
-const BASE = (process.env.GYM_API_BASE || 'http://localhost:8081').replace(/\/+$/, '')
+function trimTrailingSlashes(url) {
+  let end = url.length
+  while (end > 0 && url[end - 1] === '/') end--
+  return url.slice(0, end)
+}
+
+const BASE = trimTrailingSlashes(process.env.GYM_API_BASE || 'http://localhost:8081')
 const argv = process.argv.slice(2)
 let reportPath = ''
 for (let i = 0; i < argv.length; i++) {
@@ -949,7 +955,9 @@ async function phase5PlansVenuesEquipmentFinance() {
   const expDesc = `QA自动化测试支出-${RUN}`
   const er = await S.admin.post('/api/admin/finance/expenses', { category: '其他', amount: 12.34, expenseDate: TODAY, description: expDesc })
   const E = data(er)
-  check('新增支出成功（ExpenseVO：category/amount/expenseDate/description/createdBy=陈伟）', ok(er) && E?.id != null && E.category === '其他' && E.amount === 12.34 && E.expenseDate === TODAY && E.description === expDesc && E.createdBy === '陈伟' && E.createdAt, brief(er))
+  check('新增支出成功（ExpenseVO：category/amount/expenseDate/description/createdBy=陈伟）',
+    ok(er) && E?.id != null && E.category === '其他' && Number.isFinite(E.amount) && Math.abs(E.amount - 12.34) < 1e-9 &&
+    E.expenseDate === TODAY && E.description === expDesc && E.createdBy === '陈伟' && E.createdAt, brief(er))
   const fsAfter = data(await S.admin.get('/api/admin/finance/summary'))
   check('新增支出后 monthExpense 增加 12.34、expenseCount 增加 1', Boolean(E && fsBefore && fsAfter) && Math.abs(fsAfter.expense - (fsBefore.expense + 12.34)) < 0.01 && fsAfter.expenseCount === fsBefore.expenseCount + 1, `before=${fsBefore?.expense} after=${fsAfter?.expense} count ${fsBefore?.expenseCount}→${fsAfter?.expenseCount}`)
   soft('新增支出后 profit 相应减少 12.34', Boolean(E && fsBefore && fsAfter) && Math.abs(fsAfter.profit - (fsBefore.profit - 12.34)) < 0.01, `before=${fsBefore?.profit} after=${fsAfter?.profit}`)

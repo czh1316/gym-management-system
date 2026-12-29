@@ -95,12 +95,12 @@ async function loadPayments() {
 
 function searchPayments() {
   query.page = 1
-  loadPayments()
+  return loadPayments()
 }
 
 function onPaymentPageChange(page) {
   query.page = page
-  loadPayments()
+  return loadPayments()
 }
 
 // ---------- 购买：确认套餐 → 创建订单 → 收银台 ----------
@@ -156,7 +156,7 @@ async function confirmPay() {
     })
     cashierVisible.value = false
     ElMessage.success('支付成功，会员卡已开通')
-    await Promise.all([loadBase(), loadPending(), loadPayments()])
+    await loadAll()
   } catch {
     // 错误已由全局拦截器提示，保留收银台供重试
   } finally {
@@ -164,7 +164,7 @@ async function confirmPay() {
   }
 }
 
-async function refreshAfterOrderChange() {
+async function loadAll() {
   await Promise.all([loadBase(), loadPending(), loadPayments()])
 }
 
@@ -186,7 +186,7 @@ async function cancelOrder(order) {
     await http.post(`/api/member/payments/${order.id}/cancel`)
     ElMessage.success('订单已取消')
     if (query.page > 1 && payments.value.length === 1) query.page -= 1
-    await refreshAfterOrderChange()
+    await loadAll()
   } catch {
     // 全局已提示
   } finally {
@@ -199,13 +199,7 @@ function planDuration(row) {
   return row.durationDays + ' 天 · ' + times
 }
 
-function init() {
-  loadBase()
-  loadPending()
-  loadPayments()
-}
-
-onMounted(init)
+onMounted(loadAll)
 </script>
 
 <template>

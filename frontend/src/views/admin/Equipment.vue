@@ -86,7 +86,7 @@ async function load() {
 
 function search() {
   query.page = 1
-  load()
+  return load()
 }
 
 function resetQuery() {
@@ -95,12 +95,12 @@ function resetQuery() {
   query.status = ''
   query.venueId = ''
   query.page = 1
-  load()
+  return load()
 }
 
 function onPageChange(page) {
   query.page = page
-  load()
+  return load()
 }
 
 function openCreate() {
@@ -108,7 +108,7 @@ function openCreate() {
   Object.assign(form, emptyForm())
   dialogVisible.value = true
   nextTick(() => formRef.value?.clearValidate())
-  loadVenueOptions()
+  return loadVenueOptions()
 }
 
 function openEdit(row) {
@@ -127,7 +127,7 @@ function openEdit(row) {
   })
   dialogVisible.value = true
   nextTick(() => formRef.value?.clearValidate())
-  loadVenueOptions()
+  return loadVenueOptions()
 }
 
 function buildPayload() {
@@ -214,10 +214,7 @@ function venueLabel(venue) {
   return statusLabel ? `${venue.name}（${statusLabel}）` : venue.name
 }
 
-onMounted(() => {
-  loadVenueOptions()
-  load()
-})
+onMounted(() => Promise.all([loadVenueOptions(), load()]))
 </script>
 
 <template>

@@ -78,7 +78,7 @@ async function refreshAll() {
 
 function search() {
   query.page = 1
-  loadList()
+  return loadList()
 }
 
 function resetQuery() {
@@ -86,12 +86,12 @@ function resetQuery() {
   query.category = ''
   query.month = ''
   query.page = 1
-  loadList()
+  return loadList()
 }
 
 function onPageChange(page) {
   query.page = page
-  loadList()
+  return loadList()
 }
 
 function disabledFutureDate(date) {

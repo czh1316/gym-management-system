@@ -45,13 +45,9 @@ async function loadCoaches() {
   }
 }
 
-function searchCoaches() {
-  loadCoaches()
-}
-
 function resetCoaches() {
   query.keyword = ''
-  loadCoaches()
+  return loadCoaches()
 }
 
 // ---------- 可约时段 ----------
@@ -165,10 +161,10 @@ onMounted(loadCoaches)
           placeholder="搜索教练姓名 / 擅长领域"
           clearable
           style="width: 220px"
-          @keyup.enter="searchCoaches"
-          @clear="searchCoaches"
+          @keyup.enter="loadCoaches"
+          @clear="loadCoaches"
         />
-        <el-button type="primary" @click="searchCoaches">查询</el-button>
+        <el-button type="primary" @click="loadCoaches">查询</el-button>
         <el-button @click="resetCoaches">重置</el-button>
       </div>
 

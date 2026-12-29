@@ -97,19 +97,18 @@ async function load() {
 
 function search() {
   query.page = 1
-  load()
+  return load()
 }
 
 function reset() {
   query.keyword = ''
   query.category = ''
-  query.page = 1
-  load()
+  return search()
 }
 
 function onPageChange(page) {
   query.page = page
-  load()
+  return load()
 }
 
 // ---------- 课程详情 ----------

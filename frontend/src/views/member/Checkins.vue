@@ -135,13 +135,14 @@ const rules = {
 
 function onVenueChange() {
   form.equipmentIds = []
-  loadEquipment()
+  const equipment = loadEquipment()
   formRef.value?.validateField('venueId').catch(() => {})
+  return equipment
 }
 
 function onScopeChange() {
   form.equipmentIds = []
-  loadEquipment()
+  return loadEquipment()
 }
 
 function applyDuration(minutes) {
@@ -215,7 +216,7 @@ async function loadHistory() {
 
 function onHistoryPageChange(page) {
   historyQuery.page = page
-  loadHistory()
+  return loadHistory()
 }
 
 function intensityTag(intensity) {
@@ -230,10 +231,7 @@ function equipmentText(row) {
 }
 
 function loadAll() {
-  loadDashboard()
-  loadVenues()
-  loadHistory()
-  loadEquipment()
+  return Promise.all([loadDashboard(), loadVenues(), loadHistory(), loadEquipment()])
 }
 
 onMounted(loadAll)

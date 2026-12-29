@@ -31,12 +31,18 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+function trimTrailingSlashes(url) {
+  let end = url.length
+  while (end > 0 && url[end - 1] === '/') end--
+  return url.slice(0, end)
+}
+
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
 const SHOTS = join(ROOT, 'docs', 'screenshots', 'e2e')
 const REPORT_PATH = join(SHOTS, 'e2e-report.json')
-const BASE = (process.env.GYM_WEB_BASE || 'http://localhost:5173').replace(/\/+$/, '')
-const API = (process.env.GYM_API_BASE || 'http://localhost:8081').replace(/\/+$/, '')
+const BASE = trimTrailingSlashes(process.env.GYM_WEB_BASE || 'http://localhost:5173')
+const API = trimTrailingSlashes(process.env.GYM_API_BASE || 'http://localhost:8081')
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const RUN = `e2e${Date.now().toString(36).slice(-5)}`
 const SUF = Date.now().toString(36).slice(-4).toUpperCase()
@@ -446,7 +452,9 @@ async function phaseLogin(browser) {
     return {
       formFits: form.width >= 320 && form.left >= 0 && form.right <= window.innerWidth,
       hasVisual: visual?.width >= window.innerWidth * 0.3 && visual?.height > 0,
-      switches: switches.filter(el => el.offsetWidth && el.offsetHeight).map(el => el.dataset.loginRole).sort(),
+      switches: switches.filter(el => el.offsetWidth && el.offsetHeight)
+        .map(el => el.dataset.loginRole)
+        .sort((a, b) => a.localeCompare(b, 'en')),
       activeRole: card.dataset.role,
       heading: card.querySelector('.login-title')?.innerText.trim(),
       empty: [...document.querySelectorAll('.login-form input')].filter(input => input.value === '').length === 2,

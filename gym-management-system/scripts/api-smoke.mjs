@@ -1,8 +1,10 @@
 // 跃动健身 后端 API 冒烟脚本（Node 18+，使用内置 fetch）
-// 用法：node gym-server/scripts/api-smoke.mjs [baseUrl]
+// 用法：node gym-management-system/scripts/api-smoke.mjs [baseUrl]
 // 说明：脚本会创建带随机后缀的临时数据并在结束前清理；不会删除种子数据。
 //      若联调/QA 已占用部分时段，个别动态用例可能因冲突而跳过（会打印 SKIP）。
-const BASE = (process.argv[2] || process.env.API_BASE || 'http://localhost:8081').replace(/\/$/, '');
+import { localApiOrigin } from './local-api.mjs';
+
+const BASE = localApiOrigin(process.argv[2] || process.env.API_BASE || undefined);
 const S = Date.now().toString(36).slice(-5).toUpperCase();
 const pad = (n) => String(n).padStart(2, '0');
 const dayStr = (offsetDays) => {
@@ -44,7 +46,7 @@ class Client {
     if (this.cookie) headers['Cookie'] = this.cookie;
     let res;
     try {
-      res = await fetch(BASE + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      res = await fetch(BASE + path, { method, headers, redirect: 'error', body: body === undefined ? undefined : JSON.stringify(body) });
     } catch (e) {
       return { status: 0, json: null, text: String(e), networkError: true };
     }
@@ -730,7 +732,7 @@ async function main() {
 
   // 可约时段
   r = await coach.get('/api/coach/slots');
-  check('教练可约时段 upcoming（含已预约时段 memberName/bookingId）', ok(r) && data(r).length >= 7 && data(r).every((s) => new Date(s.endTime) >= new Date()) && data(r).some((s) => s.status === 'BOOKED' && s.memberName && s.bookingId) && data(r).every((s) => { const t = new Date(s.startTime); return !isNaN(t); }), data(r)?.map((s) => [s.id, s.status, s.memberName]));
+  check('教练可约时段 upcoming（含已预约时段 memberName/bookingId）', ok(r) && data(r).length >= 7 && data(r).every((s) => new Date(s.endTime) >= new Date()) && data(r).some((s) => s.status === 'BOOKED' && s.memberName && s.bookingId) && data(r).every((s) => !Number.isNaN(Date.parse(s.startTime))), data(r)?.map((s) => [s.id, s.status, s.memberName]));
   r = await coach.get('/api/coach/slots?scope=all');
   check('教练可约时段 all 含历史', ok(r) && data(r).length >= 8, data(r)?.length);
   const newSlotStart = at(6, '16:00');
@@ -775,7 +777,7 @@ async function main() {
   check('支出记录分页', ok(r) && data(r).total >= 27 && data(r).items?.length > 0 && 'createdBy' in data(r).items[0], data(r)?.total);
   r = await admin.post('/api/admin/finance/expenses', { category: '其他', amount: 123.45, expenseDate: TODAY, description: `冒烟测试支出${S}` });
   const exp = data(r);
-  check('新增支出 -> ExpenseVO(createdBy=陈伟)', ok(r) && exp?.category === '其他' && Number(exp?.amount) === 123.45 && exp?.expenseDate === TODAY && exp?.createdBy === '陈伟', r);
+  check('新增支出 -> ExpenseVO(createdBy=陈伟)', ok(r) && exp?.category === '其他' && Math.abs(Number(exp?.amount) - 123.45) < 1e-9 && exp?.expenseDate === TODAY && exp?.createdBy === '陈伟', r);
   r = await admin.post('/api/admin/finance/expenses', { category: '其他', amount: 12, expenseDate: dayStr(1), description: '未来日期' });
   check('新增未来日期支出 -> 400', r.status === 400, r);
   r = await admin.post('/api/admin/finance/expenses', { category: '不存在', amount: 12, expenseDate: TODAY, description: '坏分类' });

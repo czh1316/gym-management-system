@@ -78,7 +78,7 @@ async function refresh() {
 
 function search() {
   query.page = 1
-  load()
+  return load()
 }
 
 function resetQuery() {
@@ -87,12 +87,12 @@ function resetQuery() {
   query.type = ''
   query.page = 1
   dateRange.value = []
-  load()
+  return load()
 }
 
 function onPageChange(page) {
   query.page = page
-  load()
+  return load()
 }
 
 function equipmentText(row) {
@@ -105,11 +105,7 @@ function openDetail(row) {
   detailVisible.value = true
 }
 
-onMounted(() => {
-  loadSummary()
-  loadVenueOptions()
-  load()
-})
+onMounted(() => Promise.all([loadSummary(), loadVenueOptions(), load()]))
 </script>
 
 <template>

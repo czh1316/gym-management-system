@@ -2,8 +2,10 @@
 // 1) 同一会员并发两次预约同一团课 -> 只成功 1 次
 // 2) 同一会员并发两次抢占同一私教时段 -> 只成功 1 次
 // 3) 两位会员并发抢最后 1 个团课名额 -> 只成功 1 次
-// 用法：node gym-server/scripts/concurrency-check.mjs [baseUrl]
-const BASE = (process.argv[2] || process.env.API_BASE || 'http://localhost:8081').replace(/\/$/, '');
+// 用法：node gym-management-system/scripts/concurrency-check.mjs [baseUrl]
+import { localApiOrigin } from './local-api.mjs';
+
+const BASE = localApiOrigin(process.argv[2] || process.env.API_BASE || undefined);
 const S = Date.now().toString(36).slice(-5).toUpperCase();
 const pad = (n) => String(n).padStart(2, '0');
 const dayStr = (off) => { const d = new Date(); d.setDate(d.getDate() + off); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
@@ -20,7 +22,7 @@ class Client {
     const headers = {};
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (this.cookie) headers['Cookie'] = this.cookie;
-    const res = await fetch(BASE + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    const res = await fetch(BASE + path, { method, headers, redirect: 'error', body: body === undefined ? undefined : JSON.stringify(body) });
     for (const c of (res.headers.getSetCookie ? res.headers.getSetCookie() : [])) {
       const m = c.match(/JSESSIONID=([^;]+)/);
       if (m) this.cookie = 'JSESSIONID=' + m[1];
@@ -68,7 +70,7 @@ async function main() {
   if (!free) { console.log('  SKIP  无可预约团课'); } else {
     const before = free.bookedCount;
     const [a, b] = await Promise.all([m1.post(`/api/member/classes/${free.id}/book`), m1.post(`/api/member/classes/${free.id}/book`)]);
-    const codes = [a.status, b.status].sort();
+    const codes = [a.status, b.status].sort((left, right) => left - right);
     check('并发两次预约同一课程：仅 1 个 200、1 个 409', codes[0] === 200 && codes[1] === 409, { a: a.status, b: b.status, ma: a.message, mb: b.message });
     const afterList = await m1.get('/api/member/classes?page=1&pageSize=100');
     const after = (afterList.data.items || []).find((c) => c.id === free.id);
@@ -91,7 +93,7 @@ async function main() {
   }
   if (!slot) { console.log('  SKIP  无可用私教时段'); } else {
     const [a, b] = await Promise.all([m1.post('/api/member/coach-bookings', { slotId: slot.id, focus: '并发私教测试' }), m1.post('/api/member/coach-bookings', { slotId: slot.id, focus: '并发私教测试' })]);
-    const codes = [a.status, b.status].sort();
+    const codes = [a.status, b.status].sort((left, right) => left - right);
     check('并发抢占同一时段：仅 1 个 200、1 个 409', codes[0] === 200 && codes[1] === 409, { a: a.status, b: b.status, ma: a.message, mb: b.message });
     const mine = await m1.get('/api/member/coach-bookings?scope=upcoming&pageSize=100');
     const same = (mine.data.items || []).filter((x) => x.status === 'CONFIRMED' && x.startTime === slot.startTime);
@@ -116,7 +118,7 @@ async function main() {
   }
   if (clazz) {
     const [a, b] = await Promise.all([m1.post(`/api/member/classes/${clazz.data.id}/book`), m2.post(`/api/member/classes/${clazz.data.id}/book`)]);
-    const codes = [a.status, b.status].sort();
+    const codes = [a.status, b.status].sort((left, right) => left - right);
     check('两位会员并发抢 1 个名额：仅 1 个 200、1 个 409', codes[0] === 200 && codes[1] === 409, { a: a.status, b: b.status, ma: a.message, mb: b.message });
     const loserMsg = a.status === 409 ? a.message : b.message;
     check('失败方提示名额已满', /名额已满/.test(loserMsg || ''), loserMsg);

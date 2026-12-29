@@ -46,18 +46,17 @@ async function loadStudents() {
 
 function search() {
   query.page = 1
-  loadStudents()
+  return loadStudents()
 }
 
 function reset() {
   query.keyword = ''
-  query.page = 1
-  loadStudents()
+  return search()
 }
 
 function onPageChange(page) {
   query.page = page
-  loadStudents()
+  return loadStudents()
 }
 
 // ---------- 学员详情抽屉 ----------
@@ -90,7 +89,7 @@ function openDetail(row) {
   detail.value = null
   detailError.value = ''
   drawerVisible.value = true
-  loadDetail(row.memberId)
+  return loadDetail(row.memberId)
 }
 
 function onDrawerClosed() {
@@ -199,8 +198,8 @@ function openRecordDialog(memberId) {
   recordForm.intensity = 'MEDIUM'
   recordForm.notes = ''
   recordVisible.value = true
-  if (!studentOptions.value.length) loadStudentOptions()
-  nextTick(() => recordFormRef.value?.clearValidate())
+  const clearValidation = nextTick(() => recordFormRef.value?.clearValidate())
+  return studentOptions.value.length ? clearValidation : Promise.all([loadStudentOptions(), clearValidation])
 }
 
 async function submitRecord() {
@@ -231,10 +230,7 @@ async function submitRecord() {
   }
 }
 
-onMounted(() => {
-  loadStudents()
-  loadStudentOptions()
-})
+onMounted(() => Promise.all([loadStudents(), loadStudentOptions()]))
 </script>
 
 <template>

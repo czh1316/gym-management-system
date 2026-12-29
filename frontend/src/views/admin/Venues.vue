@@ -83,19 +83,19 @@ async function load() {
 
 function search() {
   query.page = 1
-  load()
+  return load()
 }
 
 function resetQuery() {
   query.keyword = ''
   query.status = ''
   query.page = 1
-  load()
+  return load()
 }
 
 function onPageChange(page) {
   query.page = page
-  load()
+  return load()
 }
 
 function openCreate() {

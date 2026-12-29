@@ -26,6 +26,13 @@ const form = reactive({
   notes: '',
 })
 
+function isValidEmail(value) {
+  const parts = value.split('@', 3)
+  if (parts.length !== 2 || !parts[0] || /\s/.test(value)) return false
+  // 域名中的分隔点前后都要有字符。
+  return parts[1].slice(1, -1).includes('.')
+}
+
 const rules = {
   name: [
     { required: true, message: '请填写姓名', trigger: 'blur' },
@@ -52,7 +59,7 @@ const rules = {
     { max: 100, message: '邮箱长度不能超过 100 个字符', trigger: 'blur' },
     {
       validator: (rule, value, callback) => {
-        if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+        if (value && !isValidEmail(value)) {
           callback(new Error('请输入正确的邮箱地址'))
         } else {
           callback()

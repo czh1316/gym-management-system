@@ -49,18 +49,17 @@ async function load() {
 
 function search() {
   query.page = 1
-  load()
+  return load()
 }
 
 function onTypeChange(name) {
   query.type = name || query.type
-  query.page = 1
-  load()
+  return search()
 }
 
 function onPageChange(page) {
   query.page = page
-  load()
+  return load()
 }
 
 // ---------- 预约详情（只读） ----------

@@ -138,19 +138,19 @@ async function refreshAll() {
 
 function searchCards() {
   cardQuery.page = 1
-  loadCards()
+  return loadCards()
 }
 
 function resetCardQuery() {
   cardQuery.keyword = ''
   cardQuery.status = ''
   cardQuery.page = 1
-  loadCards()
+  return loadCards()
 }
 
 function onCardPageChange(page) {
   cardQuery.page = page
-  loadCards()
+  return loadCards()
 }
 
 function openCreatePlan() {

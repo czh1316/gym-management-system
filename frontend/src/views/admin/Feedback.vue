@@ -48,12 +48,12 @@ async function load() {
 
 function search() {
   query.page = 1
-  load()
+  return load()
 }
 
 function reset() {
   Object.assign(query, { keyword: '', category: '', status: '' })
-  search()
+  return search()
 }
 
 function open(row) {

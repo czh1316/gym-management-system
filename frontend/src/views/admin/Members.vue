@@ -104,19 +104,19 @@ async function load() {
 
 function search() {
   query.page = 1
-  load()
+  return load()
 }
 
 function resetQuery() {
   query.keyword = ''
   query.status = ''
   query.page = 1
-  load()
+  return load()
 }
 
 function onPageChange(page) {
   query.page = page
-  load()
+  return load()
 }
 
 function openCreate() {
@@ -185,7 +185,7 @@ async function submit() {
     }
     dialogVisible.value = false
     await load()
-    if (detailVisible.value && detailId.value) fetchDetail()
+    if (detailVisible.value && detailId.value) await fetchDetail()
   } catch {
     // 错误已由 http 拦截器提示，保留弹窗供修改
   } finally {
@@ -211,7 +211,7 @@ async function toggleStatus(row) {
     await http.patch(`/api/admin/members/${row.id}/status`, { status: next })
     ElMessage.success(isFreeze ? '会员已冻结' : '会员已解冻')
     await load()
-    if (detailVisible.value && detailId.value === row.id) fetchDetail()
+    if (detailVisible.value && detailId.value === row.id) await fetchDetail()
   } catch {
     // 错误已由 http 拦截器提示
   }
@@ -296,12 +296,12 @@ function equipmentText(row) {
 
 const route = useRoute()
 const router = useRouter()
+onMounted(load)
 onMounted(() => {
-  load()
   if (route.query.action === 'new') {
     openCreate()
     const { action, ...rest } = route.query
-    router.replace({ query: rest })
+    return router.replace({ query: rest })
   }
 })
 </script>

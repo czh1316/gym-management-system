@@ -92,7 +92,7 @@ async function refreshAll() {
 
 function search() {
   query.page = 1
-  load()
+  return load()
 }
 
 function resetQuery() {
@@ -100,12 +100,12 @@ function resetQuery() {
   query.status = ''
   query.method = ''
   query.page = 1
-  load()
+  return load()
 }
 
 function onPageChange(page) {
   query.page = page
-  load()
+  return load()
 }
 
 function paymentMethodText(row) {
@@ -143,8 +143,7 @@ function openCreate() {
   Object.assign(createForm, { memberId: null, planId: null, paymentMethod: '', remark: '' })
   createVisible.value = true
   nextTick(() => createFormRef.value?.clearValidate())
-  searchMembers('')
-  loadPlanOptions()
+  return Promise.all([searchMembers(''), loadPlanOptions()])
 }
 
 async function submitCreate() {

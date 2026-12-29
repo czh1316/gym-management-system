@@ -14,6 +14,7 @@ const ROOT = path.resolve(__dirname, '..')
 const OUT = path.join(ROOT, 'docs', 'screenshots')
 const FRONT = process.env.GYM_WEB_BASE || 'http://localhost:5173'
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+const DESKTOP_VIEWPORT = Object.freeze({ width: 1440, height: 960 })
 
 fs.mkdirSync(OUT, { recursive: true })
 
@@ -27,7 +28,7 @@ const browser = await chromium.launch({ executablePath: CHROME, headless: true }
 const issues = []
 const shots = []
 
-async function newSession(role, viewport = { width: 1440, height: 960 }) {
+async function newSession(role, viewport = DESKTOP_VIEWPORT) {
   const context = await browser.newContext({
     viewport,
     deviceScaleFactor: 1,

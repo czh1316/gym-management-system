@@ -25,8 +25,8 @@ const rows = computed(() => metrics.map(([label, key], index) => {
       <el-table-column v-for="(title, key) in { current: '本期', previous: '上期' }" :key="key"
         :prop="key" align="right" min-width="99" show-overflow-tooltip>
         <template #header>
-          <el-tooltip :content="report[key].start + ' 至 ' + report[key].end" placement="top">
-            <span tabindex="0">{{ title }}</span>
+          <el-tooltip :content="report[key].start + ' 至 ' + report[key].end" placement="top" :trigger="['hover', 'focus']">
+            <button type="button" class="period-title" :aria-label="title + '，查看日期范围'">{{ title }}</button>
           </el-tooltip>
         </template>
       </el-table-column>
@@ -50,6 +50,8 @@ const rows = computed(() => metrics.map(([label, key], index) => {
 <style scoped>
 .summary { margin-top:16px; }
 .summary :deep(.el-table .cell) { padding-inline:8px; }
+.period-title { padding:0; border:0; background:none; color:inherit; font:inherit; cursor:help; }
+.period-title:focus-visible { outline:2px solid var(--green); outline-offset:2px; }
 .el-descriptions { margin:18px 0 10px; }
 .el-descriptions :deep(.el-descriptions__title) { font-size:14px; font-weight:600; }
 .el-descriptions :deep(.el-descriptions__header) { margin-bottom:8px; }

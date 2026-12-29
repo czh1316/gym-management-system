@@ -42,7 +42,7 @@ async function load() {
 
 function search() {
   query.page = 1
-  load()
+  return load()
 }
 
 function resetQuery() {
@@ -51,12 +51,12 @@ function resetQuery() {
   query.scope = 'all'
   query.keyword = ''
   query.page = 1
-  load()
+  return load()
 }
 
 function onPageChange(page) {
   query.page = page
-  load()
+  return load()
 }
 
 function canCancel(row) {

@@ -28,10 +28,6 @@ async function loadSlots() {
   }
 }
 
-function onScopeChange() {
-  loadSlots()
-}
-
 function slotMinutes(row) {
   if (!row?.startTime || !row?.endTime) return 0
   return Math.max(0, dayjs(row.endTime).diff(dayjs(row.startTime), 'minute'))
@@ -190,7 +186,7 @@ onMounted(loadSlots)
 
     <el-card shadow="never">
       <div class="toolbar">
-        <el-radio-group v-model="scope" @change="onScopeChange">
+        <el-radio-group v-model="scope" @change="loadSlots">
           <el-radio-button value="upcoming">即将开始</el-radio-button>
           <el-radio-button value="all">全部</el-radio-button>
         </el-radio-group>
