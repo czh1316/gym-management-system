@@ -2,7 +2,7 @@
 import { nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http, { cleanParams } from '@/api/http'
-import PageHeader from '@/components/PageHeader.vue'
+import { Plus } from '@element-plus/icons-vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { EQUIPMENT_CATEGORIES, VENUE_STATUS } from '@/utils/constants'
 
@@ -222,12 +222,6 @@ onMounted(() => {
 
 <template>
   <div class="page">
-    <PageHeader title="器械管理" subtitle="维护健身器械档案，支持报修、恢复、编辑与删除无使用记录的器械">
-      <template #actions>
-        <el-button type="primary" @click="openCreate">新增器械</el-button>
-      </template>
-    </PageHeader>
-
     <el-card shadow="never">
       <el-alert
         v-if="loadError"
@@ -265,12 +259,14 @@ onMounted(() => {
         >
           <el-option v-for="venue in venueOptions" :key="venue.id" :label="venueLabel(venue)" :value="venue.id" />
         </el-select>
-        <el-button type="primary" @click="search">查询</el-button>
+        <el-button type="primary" plain @click="search">查询</el-button>
         <el-button @click="resetQuery">重置</el-button>
+        <span class="spacer" />
+        <el-button type="primary" :icon="Plus" @click="openCreate">新增器械</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="rows" border stripe empty-text="暂无器械数据" style="width: 100%">
-        <el-table-column prop="equipmentNo" label="器械编号" width="82" />
+      <el-table v-loading="loading" :data="rows" border empty-text="暂无器械数据" style="width: 100%">
+        <el-table-column prop="equipmentNo" label="器械编号" width="90" show-overflow-tooltip />
         <el-table-column prop="name" label="器械名称" min-width="130" show-overflow-tooltip />
         <el-table-column prop="brand" label="品牌" width="86" show-overflow-tooltip>
           <template #default="{ row }">{{ row.brand || '—' }}</template>
@@ -279,24 +275,23 @@ onMounted(() => {
         <el-table-column prop="venueName" label="所属场地" min-width="108" show-overflow-tooltip />
         <el-table-column prop="quantity" label="数量" width="64" />
         <el-table-column prop="usageCount" label="使用次数" width="86" />
-        <el-table-column label="状态" width="82">
+        <el-table-column label="状态" width="90">
           <template #default="{ row }"><StatusBadge :status="row.status" kind="equipment" /></template>
         </el-table-column>
-        <el-table-column label="下次维护" width="100">
+        <el-table-column label="下次维护" width="112">
           <template #default="{ row }">{{ row.nextMaintenanceDate || '—' }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="196" fixed="right">
+        <el-table-column label="操作" width="164" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
+            <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
             <el-button
               link
               :type="row.status === 'NORMAL' ? 'warning' : 'success'"
-              size="small"
               @click="changeStatus(row)"
             >
               {{ row.status === 'NORMAL' ? '报修' : '恢复' }}
             </el-button>
-            <el-button link type="danger" size="small" @click="removeEquipment(row)">删除</el-button>
+            <el-button link type="danger" @click="removeEquipment(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -305,6 +300,7 @@ onMounted(() => {
         <el-pagination
           background
           layout="total, prev, pager, next"
+          :pager-count="5"
           :total="total"
           :page-size="query.pageSize"
           :current-page="query.page"
@@ -332,19 +328,19 @@ onMounted(() => {
       </el-alert>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-row :gutter="16">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="器械名称" prop="name">
               <el-input v-model="form.name" maxlength="100" placeholder="请输入器械名称" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="器械分类" prop="category">
               <el-select v-model="form.category" placeholder="请选择器械分类" style="width: 100%">
                 <el-option v-for="item in EQUIPMENT_CATEGORIES" :key="item" :label="item" :value="item" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="所属场地" prop="venueId">
               <el-select
                 v-model="form.venueId"
@@ -356,12 +352,12 @@ onMounted(() => {
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="品牌" prop="brand">
               <el-input v-model="form.brand" maxlength="100" placeholder="选填，如：舒华" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="数量" prop="quantity">
               <el-input-number
                 v-model="form.quantity"
@@ -373,7 +369,7 @@ onMounted(() => {
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="器械状态" prop="status">
               <el-select v-model="form.status" placeholder="请选择状态" style="width: 100%">
                 <el-option label="正常" value="NORMAL" />
@@ -382,7 +378,7 @@ onMounted(() => {
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="采购日期" prop="purchaseDate">
               <el-date-picker
                 v-model="form.purchaseDate"
@@ -394,7 +390,7 @@ onMounted(() => {
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="上次维护日期" prop="lastMaintenanceDate">
               <el-date-picker
                 v-model="form.lastMaintenanceDate"
@@ -406,7 +402,7 @@ onMounted(() => {
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="下次维护日期" prop="nextMaintenanceDate">
               <el-date-picker
                 v-model="form.nextMaintenanceDate"

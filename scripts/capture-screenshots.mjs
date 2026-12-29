@@ -19,8 +19,8 @@ fs.mkdirSync(OUT, { recursive: true })
 
 const DEMO = {
   ADMIN: { account: 'admin', password: '123456', name: '陈伟' },
-  COACH: { account: 'coach01', password: '123456', name: '林静' },
-  MEMBER: { account: 'M1001', password: '123456', name: '周伟' },
+  COACH: { account: 'coach01', password: '123456', name: '徐曼' },
+  MEMBER: { account: 'M1001', password: '123456', name: '陆明哲' },
 }
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true })
@@ -54,7 +54,7 @@ async function newSession(role, viewport = { width: 1440, height: 960 }) {
 
 async function openPage(page, route, role) {
   await page.goto(`${FRONT}${route}`, { waitUntil: 'domcontentloaded' })
-  await page.waitForSelector('.page-header h2, .login-title', { timeout: 15000 })
+  await page.waitForSelector('.work-header h1, .login-card, .register-card', { timeout: 15000 })
   await page.waitForLoadState('networkidle').catch(() => {})
   await page.evaluate(() => document.fonts?.ready).catch(() => {})
   await page.waitForTimeout(900)
@@ -100,6 +100,7 @@ try {
 
   await captureRole('ADMIN', [
     { route: '/admin/dashboard', file: 'admin-dashboard.png' },
+    { route: '/admin/assistant', file: 'admin-assistant.png' },
     { route: '/admin/analytics', file: 'admin-analytics.png' },
     { route: '/admin/members', file: 'admin-members.png' },
     { route: '/admin/coaches', file: 'admin-coaches.png' },
@@ -115,6 +116,7 @@ try {
 
   await captureRole('MEMBER', [
     { route: '/member/home', file: 'member-home.png' },
+    { route: '/member/assistant', file: 'member-assistant.png' },
     { route: '/member/cards', file: 'member-cards.png' },
     { route: '/member/classes', file: 'member-classes.png' },
     { route: '/member/coaches', file: 'member-coaches.png' },

@@ -1,14 +1,13 @@
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Plus } from '@element-plus/icons-vue'
 import http, { cleanParams } from '@/api/http'
-import PageHeader from '@/components/PageHeader.vue'
 import StatCard from '@/components/StatCard.vue'
-import ChartCard from './ChartCard.vue'
+import ReportTable from './ReportTable.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import { formatCurrency, formatDateTime, formatNumber, dayjs } from '@/utils/format'
 import { EXPENSE_CATEGORIES } from '@/utils/constants'
-import { revenueOption, categoryOption } from './chartOptions'
 
 const summary = ref(null)
 const summaryLoading = ref(false)
@@ -151,15 +150,6 @@ onMounted(refreshAll)
 
 <template>
   <div class="page">
-    <PageHeader
-      title="收支管理"
-      :subtitle="summary?.month ? `当前统计月份：${summary.month}，记录每月收入、支出与利润` : '记录每月收入、支出与利润'"
-    >
-      <template #actions>
-        <el-button type="primary" @click="openCreate">新增支出</el-button>
-      </template>
-    </PageHeader>
-
     <div v-loading="summaryLoading" class="summary-block">
       <el-alert
         v-if="summaryError"
@@ -167,67 +157,32 @@ onMounted(refreshAll)
         type="error"
         :closable="false"
         show-icon
-        title="收支汇总加载失败，请检查网络后重试"
+        title="收支汇总加载失败"
       >
         <el-button link type="primary" @click="loadSummary">重新加载</el-button>
       </el-alert>
 
-      <template v-if="summary">
-        <el-row :gutter="16" style="row-gap: 16px" class="mb-16">
-          <el-col :xs="24" :sm="8">
-            <StatCard
-              label="本月收入" icon="wallet"
-              prefix="¥"
-              :value="formatNumber(s.income)"
-              :hint="`共 ${s.incomeCount ?? 0} 笔收入`"
-            />
-          </el-col>
-          <el-col :xs="24" :sm="8">
-            <StatCard
-              label="本月支出" icon="receipt-2"
-              prefix="¥"
-              :value="formatNumber(s.expense)"
-              :hint="`共 ${s.expenseCount ?? 0} 笔支出`"
-            />
-          </el-col>
-          <el-col :xs="24" :sm="8">
-            <StatCard
-              label="本月利润" icon="trending-up"
-              prefix="¥"
-              :value="formatNumber(s.profit)"
-              :hint="`统计月份 ${s.month || '—'} · 收入 − 支出`"
-            />
-          </el-col>
-        </el-row>
-
-        <el-row :gutter="16" style="row-gap: 16px" class="mb-16">
-          <el-col :xs="24" :sm="24" :lg="14">
-            <ChartCard
-              title="收支趋势" subtitle="近 6 个月 · 元"
-              :rows="summary.revenueTrend" :build="revenueOption"
-            />
-          </el-col>
-          <el-col :xs="24" :sm="24" :lg="10">
-            <ChartCard
-              title="本月支出分类" :subtitle="s.month"
-              :rows="summary.categoryBreakdown" :build="categoryOption"
-            />
-          </el-col>
-        </el-row>
-      </template>
-
-      <EmptyState
-        v-else-if="!summaryLoading && !summaryError"
-        title="暂无收支汇总数据"
-        description="暂无可展示的收支数据，请稍后重试"
-      />
+      <el-row v-if="summary" :gutter="16" class="mb-16">
+        <el-col :xs="24" :sm="8">
+          <StatCard label="本月收入" icon="wallet" prefix="¥" :value="formatNumber(s.income)"
+            :title="`${s.month} 共 ${s.incomeCount ?? 0} 笔收入`" />
+        </el-col>
+        <el-col :xs="24" :sm="8">
+          <StatCard label="本月支出" icon="receipt-2" prefix="¥" :value="formatNumber(s.expense)"
+            :title="`${s.month} 共 ${s.expenseCount ?? 0} 笔支出`" />
+        </el-col>
+        <el-col :xs="24" :sm="8">
+          <StatCard label="本月利润" icon="trending-up" prefix="¥" :value="formatNumber(s.profit)" :title="s.month" />
+        </el-col>
+      </el-row>
+      <EmptyState v-else-if="!summaryLoading && !summaryError" title="暂无收支汇总数据" />
     </div>
 
-    <el-card shadow="never" class="mt-16">
+    <el-card shadow="never" class="mb-16">
       <template #header>
         <div class="card-head">
           <span class="card-title">支出记录</span>
-          <span class="card-sub">共 {{ total }} 条</span>
+          <el-button type="primary" :icon="Plus" @click="openCreate">新增支出</el-button>
         </div>
       </template>
 
@@ -237,7 +192,7 @@ onMounted(refreshAll)
         type="error"
         :closable="false"
         show-icon
-        title="支出记录加载失败，请检查网络后重试"
+        title="支出记录加载失败"
       >
         <el-button link type="primary" @click="loadList">重新加载</el-button>
       </el-alert>
@@ -266,10 +221,10 @@ onMounted(refreshAll)
         <el-button @click="resetQuery">重置</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="rows" border stripe empty-text="暂无支出记录" style="width: 100%">
-        <el-table-column prop="expenseDate" label="支出日期" width="110" />
+      <el-table v-loading="loading" :data="rows" border empty-text="暂无支出记录">
+        <el-table-column prop="expenseDate" label="支出日期" width="122" />
         <el-table-column prop="category" label="分类" width="110" />
-        <el-table-column label="金额" width="120">
+        <el-table-column label="金额" align="right" width="136">
           <template #default="{ row }">{{ formatCurrency(row.amount, 2) }}</template>
         </el-table-column>
         <el-table-column prop="description" label="支出说明" min-width="220" show-overflow-tooltip />
@@ -279,7 +234,7 @@ onMounted(refreshAll)
         </el-table-column>
         <el-table-column label="操作" width="80" fixed="right">
           <template #default="{ row }">
-            <el-button link type="danger" size="small" @click="remove(row)">删除</el-button>
+            <el-button link type="danger" @click="remove(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -296,6 +251,19 @@ onMounted(refreshAll)
       </div>
     </el-card>
 
+    <el-row v-if="summary" v-loading="summaryLoading" :gutter="16" class="summaries">
+      <el-col :span="24" :lg="14">
+        <el-card shadow="never" header="近 6 个月收支">
+          <ReportTable kind="revenueTrend" :rows="summary.revenueTrend" />
+        </el-card>
+      </el-col>
+      <el-col :span="24" :lg="10">
+        <el-card shadow="never" header="本月支出分类">
+          <ReportTable kind="categoryBreakdown" :rows="summary.categoryBreakdown" />
+        </el-card>
+      </el-col>
+    </el-row>
+
     <el-dialog
       v-model="dialogVisible"
       title="新增支出"
@@ -305,14 +273,14 @@ onMounted(refreshAll)
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-width="92px">
         <el-row :gutter="16">
-          <el-col :span="12">
+          <el-col :span="12" :xs="24">
             <el-form-item label="支出分类" prop="category">
               <el-select v-model="form.category" placeholder="请选择分类" style="width: 100%">
                 <el-option v-for="item in EXPENSE_CATEGORIES" :key="item" :label="item" :value="item" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :span="12" :xs="24">
             <el-form-item label="支出金额" prop="amount">
               <el-input-number
                 v-model="form.amount"
@@ -326,7 +294,7 @@ onMounted(refreshAll)
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :span="12" :xs="24">
             <el-form-item label="支出日期" prop="expenseDate">
               <el-date-picker
                 v-model="form.expenseDate"
@@ -364,7 +332,8 @@ onMounted(refreshAll)
 </template>
 
 <style scoped>
-.summary-block {
-  min-height: 220px;
-}
+.summary-block { min-height: 80px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.summaries { row-gap: 16px; }
+.summaries .el-card { height: 100%; }
 </style>

@@ -2,7 +2,6 @@
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '@/api/http'
-import PageHeader from '@/components/PageHeader.vue'
 import StatCard from '@/components/StatCard.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { INTENSITY } from '@/utils/constants'
@@ -240,11 +239,6 @@ onMounted(() => {
 
 <template>
   <div class="page">
-    <PageHeader
-      title="我的学员"
-      subtitle="查看与我有关联的学员，了解其会员卡、打卡与预约情况，并维护训练记录"
-    />
-
     <div v-if="error" class="mb-16">
       <el-alert :title="`加载失败：${error}`" type="error" :closable="false" show-icon />
       <el-button type="primary" class="mt-12" @click="loadStudents">重新加载</el-button>
@@ -262,24 +256,16 @@ onMounted(() => {
         />
         <el-button type="primary" @click="search">查询</el-button>
         <el-button @click="reset">重置</el-button>
-        <span class="spacer"></span>
-        <span class="muted small">共 {{ total }} 位学员</span>
       </div>
 
       <el-table
         v-loading="loading"
         :data="rows"
         border
-        stripe
         style="width: 100%"
         :empty-text="emptyText"
       >
-        <el-table-column label="会员" min-width="130">
-          <template #default="{ row }">
-            <div>{{ row.name }}</div>
-            <div class="muted small">{{ row.memberNo }}</div>
-          </template>
-        </el-table-column>
+        <el-table-column prop="name" label="会员" min-width="130" show-overflow-tooltip />
         <el-table-column label="性别 / 年龄" width="110">
           <template #default="{ row }">
             {{ row.gender || '—' }} / {{ row.age != null ? `${row.age} 岁` : '—' }}
@@ -300,7 +286,7 @@ onMounted(() => {
         </el-table-column>
         <el-table-column label="操作" width="100" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="openDetail(row)">查看详情</el-button>
+            <el-button link type="primary" @click="openDetail(row)">查看详情</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -321,14 +307,14 @@ onMounted(() => {
     <el-drawer
       v-model="drawerVisible"
       :title="drawerTitle"
-      size="70%"
+      size="min(960px, 100%)"
       :close-on-click-modal="false"
       @closed="onDrawerClosed"
     >
       <div v-loading="detailLoading" class="detail-body">
         <div v-if="detailError" class="mb-16">
           <el-alert :title="`加载失败：${detailError}`" type="error" :closable="false" show-icon />
-          <el-button type="primary" size="small" class="mt-12" @click="loadDetail(detailMemberId)">
+          <el-button type="primary" class="mt-12" @click="loadDetail(detailMemberId)">
             重试
           </el-button>
         </div>
@@ -374,13 +360,12 @@ onMounted(() => {
           <el-table
             :data="detail.bookings"
             border
-            stripe
             style="width: 100%"
             empty-text="暂无预约记录"
           >
             <el-table-column label="类型" width="80">
               <template #default="{ row }">
-                <el-tag :type="row.type === 'COACH' ? 'warning' : 'primary'" size="small">
+                <el-tag :type="row.type === 'COACH' ? 'warning' : 'primary'">
                   {{ memberBookingsTypeLabel(row.type) }}
                 </el-tag>
               </template>
@@ -407,7 +392,6 @@ onMounted(() => {
           <el-table
             :data="detail.checkins"
             border
-            stripe
             style="width: 100%"
             empty-text="暂无打卡记录"
           >
@@ -418,9 +402,9 @@ onMounted(() => {
             <el-table-column label="时长" width="80">
               <template #default="{ row }">{{ row.durationMinutes }} 分钟</template>
             </el-table-column>
-            <el-table-column label="强度" width="80">
+            <el-table-column label="强度" width="100">
               <template #default="{ row }">
-                <el-tag :type="intensityTag(row.intensity)" size="small">
+                <el-tag :type="intensityTag(row.intensity)">
                   {{ INTENSITY[row.intensity] || row.intensity }}
                 </el-tag>
               </template>
@@ -438,25 +422,24 @@ onMounted(() => {
 
           <div class="section-head">
             <span class="section-title">训练记录（{{ detail.trainingRecords.length }}）</span>
-            <el-button type="primary" size="small" @click="openRecordDialog(detailMemberId)">
+            <el-button type="primary" @click="openRecordDialog(detailMemberId)">
               新增训练记录
             </el-button>
           </div>
           <el-table
             :data="detail.trainingRecords"
             border
-            stripe
             style="width: 100%"
-            empty-text="暂无训练记录，可点击右上角“新增训练记录”"
+            empty-text="暂无训练记录"
           >
             <el-table-column prop="recordDate" label="日期" width="110" />
             <el-table-column prop="trainingContent" label="训练内容" min-width="180" show-overflow-tooltip />
             <el-table-column label="时长" width="80">
               <template #default="{ row }">{{ row.durationMinutes }} 分钟</template>
             </el-table-column>
-            <el-table-column label="强度" width="80">
+            <el-table-column label="强度" width="100">
               <template #default="{ row }">
-                <el-tag :type="intensityTag(row.intensity)" size="small">
+                <el-tag :type="intensityTag(row.intensity)">
                   {{ INTENSITY[row.intensity] || row.intensity }}
                 </el-tag>
               </template>
@@ -469,7 +452,6 @@ onMounted(() => {
                 <el-button
                   link
                   type="danger"
-                  size="small"
                   :loading="deletingRecordId === row.id"
                   @click="removeRecord(row)"
                 >
@@ -510,7 +492,7 @@ onMounted(() => {
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="训练日期" prop="recordDate">
               <el-date-picker
                 v-model="recordForm.recordDate"
@@ -523,7 +505,7 @@ onMounted(() => {
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="训练时长" prop="durationMinutes">
               <el-input-number
                 v-model="recordForm.durationMinutes"
@@ -578,16 +560,13 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.small {
-  font-size: 12px;
-  line-height: 1.6;
-}
 .detail-body {
   min-height: 200px;
+  container-type: inline-size;
 }
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
   gap: 12px;
   margin: 16px 0 4px;
 }
@@ -601,6 +580,15 @@ onMounted(() => {
 .section-title {
   font-size: 15px;
   font-weight: 600;
-  color: #303133;
+  color: var(--el-text-color-primary);
+}
+@container (max-width: 740px) {
+  .detail-body :deep(.el-descriptions__table tr) {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+  }
+  .detail-body :deep(.el-descriptions__cell) {
+    overflow-wrap: anywhere;
+  }
 }
 </style>

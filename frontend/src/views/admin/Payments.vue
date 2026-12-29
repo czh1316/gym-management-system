@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http, { cleanParams } from '@/api/http'
-import PageHeader from '@/components/PageHeader.vue'
+import { Plus } from '@element-plus/icons-vue'
 import StatCard from '@/components/StatCard.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -251,16 +251,7 @@ onMounted(refreshAll)
 
 <template>
   <div class="page">
-    <PageHeader
-      title="缴费管理"
-      subtitle="管理会员缴费订单，支持线下收款开卡、待支付确认收款、取消与退款"
-    >
-      <template #actions>
-        <el-button type="primary" @click="openCreate">新增线下缴费</el-button>
-      </template>
-    </PageHeader>
-
-    <div v-loading="statsLoading" class="stats-block">
+    <div v-loading="statsLoading" class="mb-16">
       <el-alert
         v-if="statsError"
         class="mb-16"
@@ -272,52 +263,31 @@ onMounted(refreshAll)
         <el-button link type="primary" @click="loadStats">重新加载</el-button>
       </el-alert>
 
-      <el-row v-if="stats" :gutter="16">
-        <el-col :span="4">
-          <StatCard label="累计收入" icon="chart-line" prefix="¥" :value="formatNumber(s.totalIncome)" hint="已支付订单累计金额" />
+      <el-row v-if="stats" :gutter="12">
+        <el-col :xs="12" :sm="8" :lg="4">
+          <StatCard label="累计收入" icon="chart-line" prefix="¥" :value="formatNumber(s.totalIncome)" />
         </el-col>
-        <el-col :span="4">
-          <StatCard label="本月收入" icon="wallet" prefix="¥" :value="formatNumber(s.monthIncome)" hint="本月已支付金额" />
+        <el-col :xs="12" :sm="8" :lg="4">
+          <StatCard label="本月收入" icon="wallet" prefix="¥" :value="formatNumber(s.monthIncome)" />
         </el-col>
-        <el-col :span="4">
-          <StatCard
-            label="待确认订单" icon="clipboard-list"
-            :value="formatNumber(s.pendingCount)"
-            suffix="笔"
-            :hint="`待收 ${formatCurrency(s.pendingAmount)}`"
-          />
+        <el-col :xs="12" :sm="8" :lg="4">
+          <StatCard label="待确认订单" icon="clipboard-list" :value="formatNumber(s.pendingCount)" suffix="笔" />
         </el-col>
-        <el-col :span="4">
-          <StatCard
-            label="待收金额" icon="currency-yen"
-            prefix="¥"
-            :value="formatNumber(s.pendingAmount)"
-            :hint="`待确认订单 ${s.pendingCount} 笔`"
-          />
+        <el-col :xs="12" :sm="8" :lg="4">
+          <StatCard label="待收金额" icon="currency-yen" prefix="¥" :value="formatNumber(s.pendingAmount)" />
         </el-col>
-        <el-col :span="4">
-          <StatCard label="已支付订单" icon="credit-card" :value="formatNumber(s.paidCount)" suffix="笔" hint="历史已支付订单数" />
+        <el-col :xs="12" :sm="8" :lg="4">
+          <StatCard label="已支付订单" icon="credit-card" :value="formatNumber(s.paidCount)" suffix="笔" />
         </el-col>
-        <el-col :span="4">
-          <StatCard label="已退款金额" icon="arrow-down-right" prefix="¥" :value="formatNumber(s.refundedAmount)" hint="退款订单累计金额" />
+        <el-col :xs="12" :sm="8" :lg="4">
+          <StatCard label="已退款金额" icon="arrow-down-right" prefix="¥" :value="formatNumber(s.refundedAmount)" />
         </el-col>
       </el-row>
 
-      <EmptyState
-        v-else-if="!statsLoading && !statsError"
-        title="暂无缴费统计数据"
-        description="暂无可展示的缴费统计，请稍后重试"
-      />
+      <EmptyState v-else-if="!statsLoading && !statsError" title="暂无缴费统计数据" />
     </div>
 
-    <el-card shadow="never" class="mt-16">
-      <template #header>
-        <div class="card-head">
-          <span class="card-title">缴费记录</span>
-          <span class="card-sub">共 {{ total }} 条</span>
-        </div>
-      </template>
-
+    <el-card shadow="never">
       <el-alert
         v-if="loadError"
         class="mb-12"
@@ -346,42 +316,39 @@ onMounted(refreshAll)
         <el-select v-model="query.method" placeholder="全部支付方式" clearable style="width: 140px">
           <el-option v-for="(label, key) in PAYMENT_METHOD" :key="key" :label="label" :value="key" />
         </el-select>
-        <el-button type="primary" @click="search">查询</el-button>
+        <el-button type="primary" plain @click="search">查询</el-button>
         <el-button @click="resetQuery">重置</el-button>
+        <span class="spacer" />
+        <el-button type="primary" :icon="Plus" @click="openCreate">新增线下缴费</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="rows" border stripe empty-text="暂无缴费记录" style="width: 100%">
-        <el-table-column prop="orderNo" label="订单号" min-width="168" show-overflow-tooltip />
-        <el-table-column label="会员" min-width="112">
-          <template #default="{ row }">
-            <div>{{ row.memberName }}</div>
-            <div class="cell-sub">{{ row.memberNo }}</div>
-          </template>
-        </el-table-column>
+      <el-table v-loading="loading" :data="rows" border empty-text="暂无缴费记录" style="width: 100%">
+        <el-table-column prop="orderNo" label="订单号" min-width="184" show-overflow-tooltip />
+        <el-table-column prop="memberName" label="会员" min-width="90" show-overflow-tooltip />
         <el-table-column prop="planName" label="套餐" min-width="100" show-overflow-tooltip />
-        <el-table-column label="金额" width="96">
+        <el-table-column label="金额" width="106">
           <template #default="{ row }">{{ formatCurrency(row.amount, 2) }}</template>
         </el-table-column>
         <el-table-column label="支付方式" width="88">
           <template #default="{ row }">{{ paymentMethodText(row) }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="82">
+        <el-table-column label="状态" width="90">
           <template #default="{ row }"><StatusBadge :status="row.status" kind="payment" /></template>
         </el-table-column>
-        <el-table-column label="下单时间" width="112">
+        <el-table-column label="下单时间" width="120">
           <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
         </el-table-column>
-        <el-table-column label="支付时间" width="112">
+        <el-table-column label="支付时间" width="120">
           <template #default="{ row }">{{ row.paidAt ? formatDateTime(row.paidAt) : '—' }}</template>
         </el-table-column>
         <el-table-column label="操作" width="184" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="openDetail(row)">详情</el-button>
+            <el-button link type="primary" @click="openDetail(row)">详情</el-button>
             <template v-if="row.status === 'PENDING'">
-              <el-button link type="primary" size="small" @click="openConfirm(row)">确认收款</el-button>
-              <el-button link type="warning" size="small" @click="cancelPayment(row)">取消</el-button>
+              <el-button link type="primary" @click="openConfirm(row)">确认收款</el-button>
+              <el-button link type="warning" @click="cancelPayment(row)">取消</el-button>
             </template>
-            <el-button v-if="row.status === 'PAID'" link type="danger" size="small" @click="refundPayment(row)">
+            <el-button v-if="row.status === 'PAID'" link type="danger" @click="refundPayment(row)">
               退款
             </el-button>
           </template>
@@ -392,6 +359,7 @@ onMounted(refreshAll)
         <el-pagination
           background
           layout="total, prev, pager, next"
+          :pager-count="5"
           :total="total"
           :page-size="query.pageSize"
           :current-page="query.page"
@@ -436,7 +404,6 @@ onMounted(refreshAll)
               :value="member.id"
             />
           </el-select>
-          <div class="form-tip">支持按姓名、会员号或手机号远程搜索</div>
         </el-form-item>
         <el-form-item label="会员卡套餐" prop="planId">
           <el-select
@@ -452,31 +419,32 @@ onMounted(refreshAll)
               :value="plan.id"
             />
           </el-select>
-          <div v-if="selectedPlan" class="form-tip">
-            {{ CARD_TYPE[selectedPlan.cardType] || selectedPlan.cardType }} · 有效期 {{ selectedPlan.durationDays }} 天
-            <template v-if="selectedPlan.cardType === 'SESSION'"> · 共 {{ selectedPlan.totalSessions }} 次</template>
-            · 价格 {{ formatCurrency(selectedPlan.price, 2) }}
-            <template v-if="selectedPlan.benefits && selectedPlan.benefits.length">
-              <br />权益：{{ selectedPlan.benefits.join('；') }}
-            </template>
-          </div>
+        </el-form-item>
+        <el-form-item v-if="selectedPlan" label="套餐内容">
+          <el-space wrap>
+            <span>{{ CARD_TYPE[selectedPlan.cardType] || selectedPlan.cardType }} · {{ selectedPlan.durationDays }} 天</span>
+            <span v-if="selectedPlan.cardType === 'SESSION'">{{ selectedPlan.totalSessions }} 次</span>
+            <el-popover v-if="selectedPlan.benefits?.length" trigger="click" :width="240">
+              <template #reference><el-button link type="primary">查看权益</el-button></template>
+              <div v-for="(benefit, index) in selectedPlan.benefits" :key="index">{{ benefit }}</div>
+            </el-popover>
+          </el-space>
         </el-form-item>
         <el-form-item label="收款方式" prop="paymentMethod">
           <el-select v-model="createForm.paymentMethod" placeholder="请选择收款方式" style="width: 100%">
             <el-option label="暂不收款（生成待支付订单）" value="" />
             <el-option v-for="(label, key) in PAYMENT_METHOD" :key="key" :label="label" :value="key" />
           </el-select>
-          <div class="form-tip">
-            {{
-              createForm.paymentMethod
-                ? '保存后将立即登记收款成功，并自动为会员开卡。'
-                : '保存后生成待支付订单，可在列表中确认收款或取消。'
-            }}
-          </div>
         </el-form-item>
         <el-form-item label="备注" prop="remark">
           <el-input v-model="createForm.remark" maxlength="255" placeholder="选填，如：门店现金收款" />
         </el-form-item>
+        <el-alert
+          type="info"
+          :closable="false"
+          show-icon
+          :title="createForm.paymentMethod ? '保存后立即确认收款并开卡。' : '保存后生成待支付订单，确认收款后开卡。'"
+        />
       </el-form>
       <template #footer>
         <div class="dialog-footer">
@@ -494,7 +462,7 @@ onMounted(refreshAll)
       destroy-on-close
     >
       <template v-if="confirmTarget">
-        <el-descriptions :column="2" border size="small" class="mb-16">
+        <el-descriptions :column="2" border class="mb-16">
           <el-descriptions-item label="订单号" :span="2">{{ confirmTarget.orderNo }}</el-descriptions-item>
           <el-descriptions-item label="会员">
             {{ confirmTarget.memberName }}（{{ confirmTarget.memberNo }}）
@@ -508,7 +476,7 @@ onMounted(refreshAll)
           type="info"
           :closable="false"
           show-icon
-          title="确认收款后订单将变为已支付，并按套餐自动为会员开卡。"
+          title="确认收款后自动为会员开卡。"
         />
         <el-form ref="confirmFormRef" :model="confirmForm" :rules="confirmRules" label-width="92px">
           <el-form-item label="收款方式" prop="paymentMethod">
@@ -528,7 +496,7 @@ onMounted(refreshAll)
 
     <el-dialog v-model="detailVisible" title="缴费订单详情" width="640px">
       <template v-if="detailRow">
-        <el-descriptions :column="2" border size="small">
+        <el-descriptions :column="2" border>
           <el-descriptions-item label="订单号" :span="2">{{ detailRow.orderNo }}</el-descriptions-item>
           <el-descriptions-item label="订单状态">
             <StatusBadge :status="detailRow.status" kind="payment" />
@@ -557,30 +525,3 @@ onMounted(refreshAll)
     </el-dialog>
   </div>
 </template>
-
-<style scoped>
-.stats-block {
-  min-height: 130px;
-}
-.card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.card-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #303133;
-}
-.card-sub {
-  font-size: 12px;
-  color: #909399;
-}
-.cell-sub {
-  margin-top: 2px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: #909399;
-}
-</style>

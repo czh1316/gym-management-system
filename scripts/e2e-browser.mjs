@@ -2,23 +2,23 @@
 /**
  * 健身房管理系统 · 浏览器 E2E 验收（独立 QA）
  * ---------------------------------------------------------------------------
- * 同时覆盖桌面分组侧栏、移动端抽屉和三个角色的业务流程。
+ * 同时覆盖桌面折叠侧栏、移动端抽屉和三个角色的业务流程。
  * 运行：node scripts/e2e-browser.mjs
  * 依赖：根部 playwright-core + 本机 Chrome（C:\Program Files\Google\Chrome\Application\chrome.exe）
  * 环境：GYM_WEB_BASE=http://localhost:5173、GYM_API_BASE=http://localhost:8081、CHROME_PATH 可覆盖。
  *
  * 覆盖：
- *  - 登录页：分栏登录、三角色 radio、空表单登录、会员注册入口、登录/退出、未登录/跨角色路由守卫
+ *  - 登录页：居中登录、三角色 radio、空表单登录、会员注册入口、登录/退出、未登录/跨角色路由守卫
  *  - 设计回归：主题颜色、导航选中态、菜单图标、手机导航与页面宽度
- *  - 管理员 13 页全部打开：h2 PageHeader、非占位、无 console error/pageerror/5xx/非预期 4xx、无横向溢出；
- *    dashboard/analytics 图表 canvas 有数据并切换 7/30/90 天；
+ *  - 管理员 13 页全部打开：顶栏标题、非占位、无 console error/pageerror/5xx/非预期 4xx、无横向溢出；
+ *    dashboard/analytics 报表 有数据并切换 7/30/90 天；
  *  - 运营闭环：新增会员（账号/初始密码提示）→ 线下现金缴费开卡 → 待支付订单确认收款开卡 → 退款；
  *    新会员卡在已发行会员卡中冻结/解冻；
  *  - 课程：新增成功 → 同教练/场地时间重叠 409（弹窗保留、中文提示、未落库）→ 取消 → 删除；
  *  - 会员/教练/套餐/场地/器械/支出：新增/编辑/删除/状态（按页面实际能力）；
  *  - 会员 M1001：首页 → 买卡（模拟支付、不产生真实扣款）→ 课程预约 → 取消 → 私教预约 → 取消 →
  *    健身打卡（场地/时长/强度/器械/备注）→ 资料改后恢复；检查已预约/时间冲突/已满标签；
- *  - 教练 coach01：工作台（图表 canvas）→ 预约排期 → 学员详情 → 新增训练记录 → 删除 → 可约时段新增/删除；
+ *  - 教练 coach01：工作台（报表）→ 预约排期 → 学员详情 → 新增训练记录 → 删除 → 可约时段新增/删除；
  *  - 移动端 390×844：登录页、会员首页、课程页，无横向溢出；
  *  - 末尾汇总 console error / pageerror / 5xx / 非预期 4xx / 预期 409；截图 25–40 张。
  *
@@ -151,15 +151,13 @@ async function layoutStats(page) {
   })
 }
 
-async function canvasStats(page) {
-  return page.evaluate(() => {
-    const cs = [...document.querySelectorAll('canvas')]
-    return {
-      total: cs.length,
-      visible: cs.filter((c) => c.offsetWidth > 40 && c.offsetHeight > 40).length,
-      sized: cs.filter((c) => c.width > 100 && c.height > 100).length,
-    }
-  })
+function reportRows(page, kind) {
+  return page.locator(`[data-report="${kind}"]:visible .el-table__row`)
+}
+
+async function moreAction(page, row, name) {
+  await rowButton(row, '更多').click()
+  await page.getByRole('menuitem', { name, exact: true }).click()
 }
 
 async function apiGet(page, path) {
@@ -199,8 +197,9 @@ async function login(page, roleLabel, account) {
   await page.waitForTimeout(1000)
 }
 
-/** 通过侧边栏“退出登录”并确认 ElMessageBox（默认确定按钮） */
+/** 通过账户菜单“退出登录”并确认 ElMessageBox（默认确定按钮） */
 async function logout(page) {
+  await page.locator('.user-menu').click()
   await page.locator('.role-logout').click()
   const box = page.locator('.el-message-box:visible').last()
   await box.waitFor({ state: 'visible', timeout: 6000 })
@@ -371,14 +370,15 @@ async function assertDesignBasics(page, label) {
       primaryBg: primary ? cs(primary).backgroundColor : '',
       iconCount: [...document.querySelectorAll('.role-menu .el-menu-item svg')].filter(el => el.getBBox().width > 0).length,
       menuLabels: [...document.querySelectorAll('.role-menu .el-menu-item')].map((e) => e.innerText.trim()),
-      h2: [...document.querySelectorAll('.page h2, .page-header h2, .role-main h2')].map((e) => e.innerText.trim()).filter(Boolean),
+      title: document.querySelector('.work-header h1')?.innerText.trim(),
+      activeLabel: active?.innerText.trim(),
     }
   })
-  check(`${label}：深色导航`, info.asideBg === 'rgb(19, 35, 32)', info.asideBg)
-  check(`${label}：主内容区为浅灰底`, info.mainBg === 'rgb(244, 246, 246)', info.mainBg)
-  check(`${label}：菜单高亮与当前页面匹配`, info.activeBg === 'rgb(193, 248, 120)' && info.activeCurrent === 'page', JSON.stringify(info))
-  check(`${label}：主要操作按钮使用主题色`, info.primaryBg === 'rgb(8, 117, 99)', info.primaryBg)
-  check(`${label}：PageHeader 标题 h2 存在`, info.h2.length >= 1, `h2=${JSON.stringify(info.h2)}`)
+  check(`${label}：白色导航`, info.asideBg === 'rgb(255, 255, 255)', info.asideBg)
+  check(`${label}：主内容区为浅灰底`, info.mainBg === 'rgb(245, 246, 250)', info.mainBg)
+  check(`${label}：菜单高亮与当前页面匹配`, info.activeBg === 'rgb(234, 248, 246)' && info.activeCurrent === 'page', JSON.stringify(info))
+  check(`${label}：主要操作按钮使用主题色`, info.primaryBg === 'rgb(7, 132, 125)', info.primaryBg)
+  check(`${label}：顶栏标题与当前菜单一致`, info.title && info.title === info.activeLabel, JSON.stringify(info))
   check(`${label}：每个菜单项均有可见图标`, info.iconCount > 0 && info.iconCount === info.menuLabels.length, JSON.stringify(info))
   return info
 }
@@ -398,10 +398,10 @@ async function assertTextBasics(page, label, { minLen = 220 } = {}) {
 const P = {}
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 阶段 1 · 登录页（分栏布局 / 角色 radio / 空表单登录 / 会员注册入口）
+// 阶段 1 · 登录页（居中布局 / 角色 radio / 空表单登录 / 会员注册入口）
 // ═══════════════════════════════════════════════════════════════════════════
 async function phaseLogin(browser) {
-  setGroup('1. 登录页 · 分栏登录 / 角色切换 / 演示账号 / 管理员登录')
+  setGroup('1. 登录页 · 居中登录 / 角色切换 / 演示账号 / 管理员登录')
   const ctx = await browser.newContext({ viewport: DESKTOP, locale: 'zh-CN', timezoneId: 'Asia/Shanghai' })
   const page = await ctx.newPage()
   watchPage(page, 'admin')
@@ -412,13 +412,12 @@ async function phaseLogin(browser) {
 
   check('登录页标题为“登录 · 健身房管理系统”', (await page.title()).includes('登录 · 健身房管理系统'), await page.title())
   const loginInfo = await page.evaluate(() => {
-    const card = document.querySelector('.login-card')
+    const card = document.querySelector('.login-page .auth-card')
     const r = card?.getBoundingClientRect()
     return {
       cardW: r ? Math.round(r.width) : 0,
-      rightPane: r && r.left >= window.innerWidth / 2 && r.right <= window.innerWidth,
+      centered: r && Math.abs(r.left + r.right - window.innerWidth) <= 2,
       radios: [...document.querySelectorAll('.el-radio-button')].map((e) => e.innerText.trim()),
-      cover: getComputedStyle(document.querySelector('.auth-art')).backgroundImage,
       bg: getComputedStyle(document.querySelector('.login-page')).backgroundColor,
       cardBg: getComputedStyle(card).backgroundColor,
       activeRole: document.querySelector('.el-radio-button.is-active')?.innerText.trim() || '',
@@ -429,8 +428,8 @@ async function phaseLogin(browser) {
       formW: Math.round(document.querySelector('.login-form')?.getBoundingClientRect().width || 0),
     }
   })
-  check('桌面登录表单位于右侧，宽度适合输入', loginInfo.cardW >= 380 && loginInfo.cardW <= 430 && loginInfo.rightPane, JSON.stringify(loginInfo))
-  check('登录页采用本地健身主图和白底表单区', loginInfo.cover.includes('training.png') && loginInfo.bg === 'rgb(255, 255, 255)', loginInfo.cover)
+  check('桌面登录表单居中，宽度适合输入', loginInfo.cardW >= 380 && loginInfo.cardW <= 430 && loginInfo.centered, JSON.stringify(loginInfo))
+  check('登录页采用浅灰背景和白色表单', loginInfo.cardBg === 'rgb(255, 255, 255)' && loginInfo.bg === 'rgb(245, 246, 250)', JSON.stringify(loginInfo))
   check('登录页存在 3 个角色单选（管理员/教练/会员）', loginInfo.radios.join(',') === '管理员,教练,会员', JSON.stringify(loginInfo.radios))
   check('登录页默认选中会员角色', loginInfo.activeRole === '会员', loginInfo.activeRole)
   check('登录页不预置演示账号：账号与密码输入框均为空', loginInfo.accountValue === '' && loginInfo.passwordValue === '', `账号=${loginInfo.accountValue} 密码=${loginInfo.passwordValue}`)
@@ -456,8 +455,12 @@ async function phaseLogin(browser) {
   await page.waitForLoadState('networkidle', { timeout: 9000 }).catch(() => {})
   await page.waitForTimeout(1300)
   check('管理员 admin/123456 登录后跳转 /admin/dashboard', page.url().endsWith('/admin/dashboard'), page.url())
-  const sideTxt = clean(await page.locator('.role-aside').innerText())
-  check('登录后侧边栏显示管理员“陈伟 / 管理员”与退出登录', /陈伟/.test(sideTxt) && /管理员/.test(sideTxt) && /退出登录/.test(sideTxt), sideTxt.slice(0, 160))
+  const user = page.locator('.work-header .user-menu')
+  const userLabel = await user.getAttribute('aria-label')
+  await user.click()
+  await page.locator('.role-logout').waitFor()
+  check('账户菜单显示陈伟、管理员身份与退出登录', /陈伟/.test(userLabel) && /管理员/.test(userLabel) && await page.locator('.role-logout').isVisible(), userLabel)
+  await page.keyboard.press('Escape')
   check('管理员侧边栏含 13 个图文菜单项', (await page.locator('.role-menu .el-menu-item').count()) === 13, `count=${await page.locator('.role-menu .el-menu-item').count()}`)
   await assertDesignBasics(page, '管理员布局')
   return { ctx, page }
@@ -483,13 +486,13 @@ const ADMIN_PAGES = [
 ]
 
 async function phaseAdminSweep(page) {
-  setGroup('2. 管理员 · 13 页全部打开（h2/无错误/无溢出/图表）')
+  setGroup('2. 管理员 · 13 页全部打开（标题/无错误/无溢出/报表）')
   for (const [path, title] of ADMIN_PAGES) {
     await goto(page, path, { settle: 1100 })
-    await page.locator('.role-main h2').first().waitFor({ state: 'visible', timeout: 7000 }).catch(() => {})
+    await page.locator('.work-header h1').first().waitFor({ state: 'visible', timeout: 7000 }).catch(() => {})
     await page.waitForTimeout(700)
     const txt = await pageText(page)
-    check(`${title}（${path}）可打开：PageHeader h2 为“${title}”`, clean(await page.locator('.role-main h2').first().innerText().catch(() => '')) === title, (await page.locator('.role-main h2').first().innerText().catch(() => '')).slice(0, 60))
+    check(`${title}（${path}）可打开：顶栏标题 为“${title}”`, clean(await page.locator('.work-header h1').first().innerText().catch(() => '')) === title, (await page.locator('.work-header h1').first().innerText().catch(() => '')).slice(0, 60))
     check(`${title}：非占位页且内容完整（无“页面正在构建中”）`, !txt.includes('页面正在构建中') && txt.length > 180, `len=${txt.length}`)
     check(`${title}：无 undefined / NaN / [object Object] 渲染`, !/\bundefined\b|\bNaN\b|\[object Object\]/.test(txt), `命中：${(txt.match(/.{0,24}(undefined|NaN|\[object Object\]).{0,24}/) || [''])[0]}`)
     await assertNoOverflow(page, title)
@@ -497,14 +500,14 @@ async function phaseAdminSweep(page) {
     if (path === '/admin/coaches') await shot(page, 'e2e-05-admin-coaches.png')
   }
 
-  // ── Dashboard 图表 / 数据 ──
-  setGroup('3. 管理员 · 运营总览 dashboard 数据与图表')
+  // ── Dashboard 报表 / 数据 ──
+  setGroup('3. 管理员 · 运营总览 dashboard 数据与报表')
   await goto(page, '/admin/dashboard', { settle: 1300 })
   await page.waitForTimeout(700)
-  let cs = await canvasStats(page)
-  check('运营总览：ECharts 图表 canvas 渲染（≥3 个可见）', cs.visible >= 3 && cs.sized >= 3, JSON.stringify(cs))
+  check('运营总览展示 6 个月的收支和近 7 天的出勤',
+    await reportRows(page, 'revenueTrend').count() === 6 && await page.locator('.weekly-visits .el-progress').count() === 7)
   let txt = await pageText(page)
-  check('运营总览：KPI 与图表标题有数据（会员/营收/出勤/课程/器械/卡销售）', /会员/.test(txt) && /(营收|收入)/.test(txt) && /出勤/.test(txt) && /(热门课程|课程排行)/.test(txt) && /(热门器械|器械)/.test(txt), txt.slice(0, 260))
+  check('运营总览：KPI 与报表标题有数据（会员/营收/出勤/课程/器械/卡销售）', /会员/.test(txt) && /(营收|收入)/.test(txt) && /出勤/.test(txt) && /(热门课程|课程排行)/.test(txt) && /(热门器械|器械)/.test(txt), txt.slice(0, 260))
   check('运营总览：无“暂无数据”空态覆盖全页', !/暂无会员数据/.test(txt))
   const dashApi = await apiGet(page, '/api/admin/dashboard')
   const ds = dashApi.body?.data?.stats || {}
@@ -512,22 +515,26 @@ async function phaseAdminSweep(page) {
   await shot(page, 'e2e-02-admin-dashboard.png')
 
   // ── Analytics 7/30/90 ──
-  setGroup('4. 管理员 · 数据洞察 analytics（7/30/90 天切换与图表）')
+  setGroup('4. 管理员 · 数据洞察 analytics（7/30/90 天切换与报表）')
   await goto(page, '/admin/analytics', { settle: 1400 })
   await page.waitForTimeout(700)
-  cs = await canvasStats(page)
-  check('数据洞察：默认 30 天 7 个 ECharts canvas 全部渲染', cs.visible >= 7, JSON.stringify(cs))
+  check('数据洞察默认展示 30 天明细和每周分布',
+    await reportRows(page, 'attendanceTrend').count() === 30 && await reportRows(page, 'weekdayDistribution').count() === 7)
+  for (const [label, kind] of [['热门器械', 'popularEquipment'], ['会员卡销售', 'cardSales'], ['近 6 个月收支', 'revenueTrend'], ['近 6 个月会员增长', 'memberGrowth'], ['热门课程', 'popularClasses']]) {
+    await page.getByRole('tab', { name: label, exact: true }).click()
+    await page.locator(`[data-report="${kind}"]`).waitFor()
+    check(`统计报表显示${label}`, await reportRows(page, kind).count() > 0)
+  }
   txt = await pageText(page)
   check('数据洞察：默认展示近 30 天区间与出勤/增长/排行指标', /近 30 天/.test(txt) && /(出勤率|出勤趋势)/.test(txt) && /(会员增长|会员)/.test(txt) && /(课程|器械)/.test(txt), txt.slice(0, 260))
   await shot(page, 'e2e-03-admin-analytics.png')
   for (const d of [7, 90, 30]) {
     const respP = page.waitForResponse((r) => r.url().includes('/api/admin/analytics') && r.url().includes(`days=${d}`), { timeout: 9000 }).catch(() => null)
     await page.locator('.el-radio-button').filter({ hasText: `近 ${d} 天` }).first().click()
-    await respP
-    await page.waitForTimeout(1300)
-    const t2 = await pageText(page)
-    const c2 = await canvasStats(page)
-    check(`数据洞察：切换“近 ${d} 天”后重新请求成功、区间文案更新且图表仍渲染`, new RegExp(`近 ${d} 天`).test(t2) && c2.visible >= 7, `visible=${c2.visible} rangeText=${(t2.match(/统计区间[^（]*/) || [''])[0]}`)
+    const response = await respP
+    await page.locator(`[data-report="attendanceTrend"] tbody tr:nth-child(${d}):last-child`).waitFor({ state: 'attached' })
+    const range = await page.locator('.el-radio-button.is-active').first().innerText()
+    check(`近 ${d} 天的请求成功且报表天数正确`, response?.ok() && range.trim() === `近 ${d} 天` && await reportRows(page, 'attendanceTrend').count() === d)
   }
 }
 
@@ -551,7 +558,7 @@ async function phaseAdminMembers(page) {
   setGroup('5. 管理员 · 会员管理（新增会员 + 账号提示 → 详情 → 编辑 → 冻结/解冻 → 重置密码 → 删除）')
   await goto(page, '/admin/members', { settle: 1000 })
   const txt = await pageText(page)
-  check('会员管理：列表加载（含种子会员 M1001 周伟）与新增/查询入口', /M1001/.test(txt) && /周伟/.test(txt) && /新增会员/.test(txt), txt.slice(0, 200))
+  check('会员管理：列表加载（含种子会员 M1001 陆明哲）与新增/查询入口', /M1001/.test(txt) && /陆明哲/.test(txt) && /新增会员/.test(txt), txt.slice(0, 200))
   await shot(page, 'e2e-04-admin-members.png')
 
   // 运营会员 A：无卡，用于后续线下缴费/确认收款/退款
@@ -604,14 +611,14 @@ async function phaseAdminMembers(page) {
   check('编辑后的姓名出现在检索结果中', clean(await row.innerText()).includes(nameA2))
 
   // 冻结 / 解冻
-  await rowButton(row, '冻结').click()
+  await moreAction(page, row, '冻结')
   let boxTxt = await confirmBox(page, '确定冻结')
   check('冻结确认框提示冻结后无法登录', /冻结/.test(boxTxt) && /无法登录/.test(boxTxt), boxTxt.slice(0, 160))
   const freezeToast = await toastText(page, /会员已冻结/, 7000)
   await page.waitForTimeout(900)
   row = tableRow(page, nameA2)
   check('冻结后会员行状态显示“已冻结”', /已冻结/.test(clean(await row.innerText())), clean(await row.innerText()).slice(0, 200))
-  await rowButton(row, '解冻').click()
+  await moreAction(page, row, '解冻')
   await confirmBox(page, '确定解冻')
   const unfreezeToast = await toastText(page, /会员已解冻/, 7000)
   await page.waitForTimeout(900)
@@ -619,7 +626,7 @@ async function phaseAdminMembers(page) {
   check('解冻后会员行恢复“正常”', /正常/.test(clean(await row.innerText())) && /解冻/.test(unfreezeToast), `toast=${unfreezeToast} row=${clean(await row.innerText()).slice(0, 160)}`)
 
   // 重置密码
-  await rowButton(row, '重置密码').click()
+  await moreAction(page, row, '重置密码')
   boxTxt = await confirmBox(page, '确定重置')
   const resetToast = await toastText(page, /密码已重置/, 7000)
   check('重置密码成功，toast 给出登录账号与新密码 123456', /密码已重置/.test(resetToast) && /新密码：123456/.test(resetToast) && resetToast.includes(P.memberA.account), `toast=${resetToast}`)
@@ -635,7 +642,7 @@ async function phaseAdminMembers(page) {
   await searchKeyword(page, '姓名 / 会员号 / 手机号', nameB)
   row = tableRow(page, nameB)
   await row.waitFor({ state: 'visible', timeout: 6000 })
-  await rowButton(row, '删除').click()
+  await moreAction(page, row, '删除')
   boxTxt = await confirmBox(page, '确定删除')
   check('删除确认框提示仅无业务记录会员可删除', /仅无业务记录/.test(boxTxt), boxTxt.slice(0, 180))
   const delToast = await toastText(page, /会员已删除/, 7000)
@@ -652,7 +659,7 @@ async function phaseAdminCoaches(page) {
   setGroup('6. 管理员 · 教练管理（新增 → 编辑 → 停用/恢复 → 删除）')
   await goto(page, '/admin/coaches', { settle: 1000 })
   let txt = await pageText(page)
-  check('教练管理：列表加载（林静 / coach01）与新增入口', /林静/.test(txt) && /coach01/.test(txt) && /新增教练/.test(txt), txt.slice(0, 200))
+  check('教练管理：列表加载（徐曼 / coach01）与新增入口', /徐曼/.test(txt) && /coach01/.test(txt) && /新增教练/.test(txt), txt.slice(0, 200))
   const coachName = `E2E教练${SUF}`
   P.coach = { name: coachName, name2: `${coachName}改` }
   await page.getByRole('button', { name: '新增教练', exact: true }).first().click()
@@ -705,7 +712,7 @@ async function phaseAdminCoaches(page) {
   check('恢复在职后教练行状态恢复“在职”', /在职/.test(clean(await row.innerText())) && /恢复在职/.test(rToast), `toast=${rToast}`)
 
   // 删除（无业务记录）
-  await rowButton(row, '删除').click()
+  await moreAction(page, row, '删除')
   const b2 = await confirmBox(page, '确定删除')
   check('删除教练确认框提示仅无业务记录可删除', /仅无业务记录/.test(b2), b2.slice(0, 160))
   const delToast = await toastText(page, /教练已删除/, 7000)
@@ -936,7 +943,7 @@ async function findFreeClassWindow(page) {
   const coaches = (coR.body?.data || []).filter((c) => c.status === 'ACTIVE')
   const venues = (veR.body?.data || []).filter((v) => v.status === 'ACTIVE')
   const overlaps = (list, s, e) => list.some((x) => new Date(x.startTime).getTime() < e && new Date(x.endTime).getTime() > s)
-  const preferredCoaches = [...coaches.filter((c) => c.name === '林静'), ...coaches.filter((c) => c.name !== '林静')]
+  const preferredCoaches = [...coaches.filter((c) => c.name === '徐曼'), ...coaches.filter((c) => c.name !== '徐曼')]
   const preferredVenues = [...venues.filter((v) => v.name.includes('瑜伽') || v.name.includes('团课')), ...venues]
   const now = new Date()
   for (let off = 2; off <= 10; off++) {
@@ -972,7 +979,7 @@ async function phaseAdminClasses(page) {
   setGroup('9. 管理员 · 健身项目（新增 → 排课冲突 409 弹窗保留 → 取消 → 删除）')
   await goto(page, '/admin/classes', { settle: 1100 })
   let txt = await pageText(page)
-  check('健身项目：列表加载（课程/教练/场地/状态）与“新增课程”入口', /新增课程/.test(txt) && /林静|周磊|苏敏/.test(txt) && /(报名中|已满员|已结束|已取消)/.test(txt), txt.slice(0, 240))
+  check('健身项目：列表加载（课程/教练/场地/状态）与“新增课程”入口', /新增课程/.test(txt) && /徐曼|刘振宇|唐诗涵/.test(txt) && /(报名中|已满员|已结束|已取消)/.test(txt), txt.slice(0, 240))
   await shot(page, 'e2e-08-admin-classes.png')
 
   const win = await findFreeClassWindow(page)
@@ -1171,11 +1178,12 @@ async function phaseAdminVenuesEquipment(page) {
 // 阶段 12 · 管理员 · 收支管理（支出新增 → 检索 → 删除）
 // ═══════════════════════════════════════════════════════════════════════════
 async function phaseAdminFinance(page) {
-  setGroup('12. 管理员 · 收支管理（汇总/图表 + 支出新增/检索/删除）')
+  setGroup('12. 管理员 · 收支管理（汇总/报表 + 支出新增/检索/删除）')
   await goto(page, '/admin/finance', { settle: 1300 })
   let txt = await pageText(page)
-  const cs = await canvasStats(page)
-  check('收支管理：月度收入/支出/利润统计与 2 个图表 canvas 渲染', /本月收入/.test(txt) && /本月支出/.test(txt) && /本月利润/.test(txt) && cs.visible >= 2, `canvases=${JSON.stringify(cs)}`)
+  check('收支管理展示月度收入、支出、利润与支出分类',
+    /本月收入/.test(txt) && /本月支出/.test(txt) && /本月利润/.test(txt) &&
+    await reportRows(page, 'revenueTrend').count() === 6 && await reportRows(page, 'categoryBreakdown').count() > 0)
   check('收支管理：支出记录列表与“新增支出”入口', /新增支出/.test(txt) && /支出记录/.test(txt), txt.slice(0, 220))
   await shot(page, 'e2e-09-admin-finance.png')
 
@@ -1234,12 +1242,12 @@ async function phaseAdminBookingsCheckins(page) {
   setGroup('14. 管理员 · 打卡记录（汇总 / 检索 / 详情）')
   await goto(page, '/admin/checkins', { settle: 1200 })
   txt = await pageText(page)
-  check('打卡记录：汇总统计与明细列表加载', /打卡记录/.test(txt) && /(今日打卡|本周打卡|本月打卡|累计打卡)/.test(txt) && /(打卡时间|使用器械)/.test(txt) && /周伟/.test(txt), txt.slice(0, 260))
+  check('打卡记录：汇总统计与明细列表加载', /打卡记录/.test(txt) && /(今日打卡|本周打卡|本月打卡|累计打卡)/.test(txt) && /(打卡时间|使用器械)/.test(txt) && /陆明哲/.test(txt), txt.slice(0, 260))
   await shot(page, 'e2e-13-admin-checkins.png')
-  await searchKeyword(page, '会员姓名 / 会员号', '周伟')
-  const cRow = page.locator('.el-table:visible .el-table__row').filter({ hasText: '周伟' }).first()
+  await searchKeyword(page, '会员姓名 / 会员号', '陆明哲')
+  const cRow = page.locator('.el-table:visible .el-table__row').filter({ hasText: '陆明哲' }).first()
   await cRow.waitFor({ state: 'visible', timeout: 6000 })
-  check('打卡记录按会员“周伟”检索有结果', /周伟/.test(clean(await cRow.innerText())), clean(await cRow.innerText()).slice(0, 200))
+  check('打卡记录按会员“陆明哲”检索有结果', /陆明哲/.test(clean(await cRow.innerText())), clean(await cRow.innerText()).slice(0, 200))
   await rowButton(cRow, '详情').click()
   const cdlg = await visibleDialog(page, '打卡详情')
   const cdTxt = clean(await cdlg.innerText())
@@ -1259,7 +1267,7 @@ async function phaseAdminLogoutAndGuards(browser, page) {
   await goto(page, '/admin/dashboard', { settle: 700 })
   check('未登录访问 /admin/dashboard 被重定向到 /login（带 redirect）', new URL(page.url()).pathname === '/login' && decodeURIComponent(page.url()).includes('/admin/dashboard'), page.url())
   const loginTxt = await pageText(page)
-  check('未登录守卫跳转后登录页正常渲染', /健身房管理系统/.test(loginTxt) && (await page.locator('.login-card').count()) === 1, loginTxt.slice(0, 100))
+  check('未登录守卫跳转后登录页正常渲染', /跃动健身/.test(loginTxt) && (await page.locator('.login-card').count()) === 1, loginTxt.slice(0, 100))
   await goto(page, '/no-such-page-e2e', { settle: 700 })
   const nf = await pageText(page)
   check('未知路径展示 404 页面（404 / 页面不存在）', /404/.test(nf) && /页面不存在/.test(nf), nf.slice(0, 140))
@@ -1276,20 +1284,22 @@ async function phaseMemberM1001(browser) {
   watchPage(page, 'member')
   await login(page, '会员', 'M1001')
   check('会员 M1001/123456 登录后跳转 /member/home', new URL(page.url()).pathname === '/member/home', page.url())
-  await page.locator('.role-main h2').first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {})
+  await page.locator('.work-header h1').waitFor({ state: 'visible', timeout: 8000 })
   await page.waitForTimeout(1000)
-  const sideTxt = clean(await page.locator('.role-aside').innerText())
-  check('会员侧边栏显示 8 个图文菜单与“周伟 / 会员”', (await page.locator('.role-menu .el-menu-item').count()) === 8 && /周伟/.test(sideTxt) && /会员/.test(sideTxt), sideTxt.slice(0, 160))
+  const identity = await page.locator('.work-header .user-menu').getAttribute('aria-label')
+  check('会员端有 8 项菜单，顶栏标识陆明哲和会员身份', (await page.locator('.role-menu .el-menu-item:visible').count()) === 8 && /陆明哲.*会员/.test(identity), identity)
   await assertDesignBasics(page, '会员端布局')
   let txt = await pageText(page)
-  check('会员首页：PageHeader 标题“会员首页”', clean(await page.locator('.role-main h2').first().innerText()) === '会员首页', await page.locator('.role-main h2').first().innerText().catch(() => ''))
-  check('会员首页：欢迎语/有效会员卡/下次预约/推荐课程/近 7 天训练分区完整', /欢迎回来，周伟/.test(txt) && /我的会员卡/.test(txt) && /尊享年卡/.test(txt) && /下次预约/.test(txt) && /推荐课程/.test(txt) && /近 7 天训练/.test(txt), txt.slice(0, 260))
-  check('会员首页：有效卡“生效中”与下次预约“已预约”状态可见', /生效中/.test(txt) && /已预约/.test(txt), txt.slice(0, 200))
-  let cs = await canvasStats(page)
-  check('会员首页：近 7 天训练 ECharts canvas 渲染', cs.visible >= 1, JSON.stringify(cs))
+  const title = clean(await page.locator('.work-header h1').innerText())
+  check('会员首页的标题只在顶栏出现一次', title === '会员首页' && await page.locator('.role-main').getByRole('heading', { name: title, exact: true }).count() === 0, title)
+  check('会员首页展示有效会员卡、近期预约、推荐课程和近 7 天训练', /我的会员卡/.test(txt) && /尊享年卡/.test(txt) && /近期预约/.test(txt) && /推荐课程/.test(txt) && /近 7 天训练/.test(txt), txt.slice(0, 260))
+  check('会员首页展示卡状态和预约状态', /生效中/.test(txt) && /已预约/.test(txt), txt.slice(0, 200))
   await shot(page, 'e2e-21-member-home.png')
   await assertNoOverflow(page, '会员首页')
   const homeDash = await apiGet(page, '/api/member/dashboard')
+  const attendance = homeDash.body?.data?.attendance ?? []
+  const training = await page.locator('.el-card').filter({ hasText: '近 7 天训练' }).locator('.el-progress:visible').allInnerTexts()
+  check('近 7 天训练的每日时长与接口一致', training.length === 7 && attendance.length === 7 && training.every((value, i) => clean(value) === attendance[i].minutes + ' 分钟'), JSON.stringify(training))
   const homeCard = homeDash.body?.data?.activeCard
   P.member = { totalCheckinsBefore: homeDash.body?.data?.stats?.totalCheckins ?? 0 }
   check('会员首页接口：activeCard 生效中、nextBooking 存在', homeDash.status === 200 && homeCard?.status === 'ACTIVE' && Boolean(homeDash.body?.data?.nextBooking), JSON.stringify({ card: homeCard?.planName, next: homeDash.body?.data?.nextBooking?.itemName }).slice(0, 200))
@@ -1316,7 +1326,7 @@ async function phaseMemberM1001(browser) {
   check('确认下单后创建待支付订单并进入收银台', /订单已创建/.test(createdToast), `toast=${createdToast}`)
   const cashier = await visibleDialog(page, '收银台')
   const cashTxt = clean(await cashier.innerText())
-  check('收银台明确提示“模拟支付，不会产生真实扣款”', /模拟支付，不会产生真实扣款/.test(cashTxt) && /不会产生任何真实扣款/.test(cashTxt), cashTxt.slice(0, 300))
+  check('收银台明确提示“模拟支付，不会产生真实扣款”', /模拟支付，不会产生真实扣款/.test(cashTxt), cashTxt.slice(0, 300))
   check('收银台提供微信/支付宝/银行卡三种模拟支付方式与确认支付', /微信支付/.test(cashTxt) && /支付宝/.test(cashTxt) && /银行卡/.test(cashTxt) && /确认支付/.test(cashTxt), cashTxt.slice(0, 260))
   await shot(page, 'e2e-23-member-cashier.png')
   await cashier.getByRole('button', { name: '确认支付', exact: true }).click()
@@ -1331,8 +1341,10 @@ async function phaseMemberM1001(browser) {
   const payList = await apiGet(page, '/api/member/payments?page=1&pageSize=10')
   const newest = payList.body?.data?.items?.[0] || {}
   check('接口核对：最新支付记录 PAID / 轻享月卡 / 微信支付 / SIM 模拟流水号', newest.planName === '轻享月卡' && newest.status === 'PAID' && newest.paymentMethod === 'WECHAT' && /^SIM/.test(newest.transactionNo || ''), JSON.stringify({ n: newest.planName, s: newest.status, m: newest.paymentMethod, t: newest.transactionNo }).slice(0, 200))
-  const myCardTxt = clean(await page.locator('.el-card:visible').filter({ hasText: '我的会员卡' }).first().innerText())
-  check('页面“我的会员卡”出现新的轻享月卡（生效中）且张数 +1', /轻享月卡/.test(myCardTxt) && /生效中/.test(myCardTxt) && new RegExp(`共 ${cardsAfter.length} 张`).test(myCardTxt), myCardTxt.slice(0, 260))
+  const myCards = page.locator('.el-card:visible').filter({ hasText: '我的会员卡' }).first()
+  const myCardRows = myCards.locator('.el-table__row')
+  const activated = myCardRows.filter({ hasText: '轻享月卡' }).filter({ hasText: '生效中' })
+  check('会员卡列表显示新开通的轻享月卡，张数与接口一致', await activated.count() > 0 && await myCardRows.count() === cardsAfter.length, clean(await myCards.innerText()).slice(0, 260))
   await shot(page, 'e2e-24-member-card-activated.png')
 
   // ── 课程预约 ──
@@ -1340,7 +1352,8 @@ async function phaseMemberM1001(browser) {
   await goto(page, '/member/classes', { settle: 1300 })
   await page.waitForTimeout(600)
   txt = await pageText(page)
-  check('课程预约页：列表加载（共 16 节 · 可预约/已预约/时间冲突标签）', /共 16 节课程/.test(txt) && /可预约/.test(txt) && /已预约/.test(txt) && /时间冲突/.test(txt), txt.slice(0, 240))
+  const paginationTotal = clean(await page.locator('.el-pagination__total').innerText())
+  check('课程预约页显示总数及可预约、已预约和时间冲突标签', /共\s*16\s*条/.test(paginationTotal) && /可预约/.test(txt) && /已预约/.test(txt) && /时间冲突/.test(txt), txt.slice(0, 240))
   let seedBookedRow = tableRow(page, '全身力量塑形')
   await seedBookedRow.waitFor({ state: 'visible', timeout: 6000 })
   check('已有预约的课程行显示“已预约”（M1001 种子预约）', /已预约/.test(clean(await seedBookedRow.innerText())), clean(await seedBookedRow.innerText()).slice(0, 200))
@@ -1399,7 +1412,7 @@ async function phaseMemberM1001(browser) {
   setGroup('19. 会员 M1001 · 私教预约（选教练/时段 → 提交 → 我的预约取消）')
   const coachesR = await apiGet(page, '/api/member/coaches')
   const coaches = coachesR.body?.data || []
-  const coach01 = coaches.find((c) => c.coachNo === 'coach01') || coaches.find((c) => c.name === '林静') || coaches.find((c) => c.availableSlots > 0)
+  const coach01 = coaches.find((c) => c.coachNo === 'coach01') || coaches.find((c) => c.name === '徐曼') || coaches.find((c) => c.availableSlots > 0)
   const slotsR = coach01 ? await apiGet(page, `/api/member/coaches/${coach01.id}/slots`) : { body: { data: [] } }
   const availSlots = slotsR.body?.data || []
   const myClassBk = (await apiGet(page, '/api/member/class-bookings?scope=upcoming&pageSize=100')).body?.data?.items || []
@@ -1415,7 +1428,7 @@ async function phaseMemberM1001(browser) {
     P.slot = { coachId: coach01.id, startTime: slot.startTime, dateTxt, timeTxt }
     await goto(page, '/member/coaches', { settle: 1300 })
     txt = await pageText(page)
-    check('私教预约页：教练列表与“选择/预约”入口', /教练列表/.test(txt) && /林静/.test(txt) && /选择/.test(txt), txt.slice(0, 240))
+    check('私教预约页：教练列表与“选择/预约”入口', /教练列表/.test(txt) && /徐曼/.test(txt) && /选择/.test(txt), txt.slice(0, 240))
     await shot(page, 'e2e-27-member-coaches.png')
     const coachRow = tableRow(page, coach01.name)
     await coachRow.waitFor({ state: 'visible', timeout: 6000 })
@@ -1429,7 +1442,7 @@ async function phaseMemberM1001(browser) {
     const pdTxt = clean(await pdlg.innerText())
     check('私教预约弹窗展示教练/课时费/预约时间与训练目标/备注输入', pdTxt.includes(coach01.name) && /课时费/.test(pdTxt) && /预约时间/.test(pdTxt) && /训练目标/.test(pdTxt), pdTxt.slice(0, 260))
     await pdlg.getByPlaceholder('例如：增肌塑形、体态矫正').fill('E2E 验收 · 体态评估')
-    await pdlg.getByPlaceholder('选填：身体状况、训练偏好或需要教练特别关注的事项').fill(`E2E 自动化私教预约 ${RUN}`)
+    await pdlg.getByPlaceholder('训练偏好或注意事项（选填）').fill(`E2E 自动化私教预约 ${RUN}`)
     await page.waitForTimeout(300)
     await shot(page, 'e2e-28-member-private-booking-dialog.png')
     await pdlg.getByRole('button', { name: '提交预约', exact: true }).click()
@@ -1503,7 +1516,7 @@ async function phaseMemberM1001(browser) {
     await page.locator('.el-form-item').filter({ hasText: '打卡时长' }).getByRole('button', { name: '90 分钟', exact: true }).click()
     await page.waitForTimeout(300)
     const note = `E2E验收打卡 ${RUN} · 力量训练`
-    await page.getByPlaceholder('选填：本次训练的内容、感受或需要记录的信息').fill(note)
+    await page.getByPlaceholder('训练内容或感受（选填）').fill(note)
     await page.waitForTimeout(400)
     const durationVal = await page.locator('.el-form-item').filter({ hasText: '打卡时长' }).locator('input').first().inputValue()
     const equipTxt = clean(await equipItem.innerText())
@@ -1589,22 +1602,23 @@ async function findFreeCoachSlot(page) {
 }
 
 async function phaseCoach01(browser) {
-  setGroup('23. 教练 coach01 · 登录 / 工作台（图表）')
+  setGroup('23. 教练 coach01 · 登录 / 工作台')
   const ctx = await browser.newContext({ viewport: DESKTOP, locale: 'zh-CN', timezoneId: 'Asia/Shanghai' })
   const page = await ctx.newPage()
   watchPage(page, 'coach')
   await login(page, '教练', 'coach01')
   check('教练 coach01/123456 登录后跳转 /coach/dashboard', new URL(page.url()).pathname === '/coach/dashboard', page.url())
-  await page.locator('.role-main h2').first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {})
+  await page.locator('.work-header h1').waitFor({ state: 'visible', timeout: 8000 })
   await page.waitForTimeout(1000)
-  const sideTxt = clean(await page.locator('.role-aside').innerText())
-  check('教练侧边栏显示 5 个菜单与“林静 / 教练”', (await page.locator('.role-menu .el-menu-item').count()) === 5 && /林静/.test(sideTxt) && /教练/.test(sideTxt), sideTxt.slice(0, 160))
+  const identity = await page.locator('.work-header .user-menu').getAttribute('aria-label')
+  check('教练端有 5 项菜单，顶栏标识徐曼和教练身份', (await page.locator('.role-menu .el-menu-item:visible').count()) === 5 && /徐曼.*教练/.test(identity), identity)
   await assertDesignBasics(page, '教练端布局')
   let txt = await pageText(page)
-  check('教练工作台：KPI/今日课程/学员活跃/近期预约/训练记录分区完整', /教练工作台/.test(txt) && /未来 7 天排期/.test(txt) && /学员活跃榜/.test(txt) && /今日 \/ 近期预约/.test(txt) && /最近训练记录/.test(txt), txt.slice(0, 260))
-  const cs = await canvasStats(page)
-  check('教练工作台：未来 7 天排期 ECharts canvas 渲染', cs.visible >= 1, JSON.stringify(cs))
+  check('教练工作台展示排期、学员活跃榜、预约和训练记录', /教练工作台/.test(txt) && /未来 7 天排期/.test(txt) && /学员活跃榜/.test(txt) && /今日预约/.test(txt) && /近期预约/.test(txt) && /最近训练记录/.test(txt), txt.slice(0, 260))
   const coachDash = await apiGet(page, '/api/coach/dashboard')
+  const weekly = coachDash.body?.data?.weeklySessions ?? []
+  const sessions = await page.locator('.el-card').filter({ hasText: '未来 7 天排期' }).locator('.el-progress:visible').allInnerTexts()
+  check('未来 7 天排期的每日课程数与接口一致', sessions.length === 7 && weekly.length === 7 && sessions.every((value, i) => clean(value) === weekly[i].count + ' 节'), JSON.stringify(sessions))
   const cds = coachDash.body?.data?.stats || {}
   check('教练工作台接口：totalStudents/monthSessions 等数据非空', coachDash.status === 200 && cds.totalStudents > 0 && cds.monthSessions > 0, JSON.stringify(cds).slice(0, 200))
   await shot(page, 'e2e-32-coach-dashboard.png')
@@ -1638,20 +1652,20 @@ async function phaseCoach01(browser) {
   await goto(page, '/coach/students', { settle: 1200 })
   txt = await pageText(page)
   check('我的学员：学员列表与查询入口加载', /我的学员/.test(txt) && /查询/.test(txt) && (await page.locator('.el-table:visible .el-table__row').count()) >= 1, txt.slice(0, 220))
-  await searchKeyword(page, '搜索姓名 / 会员号 / 手机号', '周伟')
-  const stuRow = tableRow(page, '周伟')
+  await searchKeyword(page, '搜索姓名 / 会员号 / 手机号', '陆明哲')
+  const stuRow = tableRow(page, '陆明哲')
   await stuRow.waitFor({ state: 'visible', timeout: 7000 })
   await rowButton(stuRow, '查看详情').click()
   const drawer = page.locator('.el-drawer:visible').last()
   await drawer.waitFor({ state: 'visible', timeout: 7000 })
   await page.waitForTimeout(1200)
   const drTxt = clean(await drawer.innerText())
-  check('学员详情抽屉：会员信息/统计/预约/打卡/训练记录与“新增训练记录”', /学员详情 · 周伟/.test(drTxt) && /训练记录/.test(drTxt) && /新增训练记录/.test(drTxt) && /(预约|打卡)/.test(drTxt), drTxt.slice(0, 280))
+  check('学员详情抽屉：会员信息/统计/预约/打卡/训练记录与“新增训练记录”', /学员详情 · 陆明哲/.test(drTxt) && /训练记录/.test(drTxt) && /新增训练记录/.test(drTxt) && /(预约|打卡)/.test(drTxt), drTxt.slice(0, 280))
   await shot(page, 'e2e-34-coach-student-detail.png')
   await drawer.getByRole('button', { name: '新增训练记录', exact: true }).click()
   const rdlg = await visibleDialog(page, '新增训练记录')
   const rTxt = clean(await rdlg.innerText())
-  check('新增训练记录弹窗：学员预选周伟，含日期/时长/内容/强度/备注', rTxt.includes('周伟') && /训练日期/.test(rTxt) && /训练时长/.test(rTxt) && /训练内容/.test(rTxt) && /训练强度/.test(rTxt), rTxt.slice(0, 260))
+  check('新增训练记录弹窗：学员预选陆明哲，含日期/时长/内容/强度/备注', rTxt.includes('陆明哲') && /训练日期/.test(rTxt) && /训练时长/.test(rTxt) && /训练内容/.test(rTxt) && /训练强度/.test(rTxt), rTxt.slice(0, 260))
   const recContent = `E2E训练记录${SUF} · 核心稳定与呼吸`
   const recNote = `E2E 自动化验收 ${RUN}`
   await rdlg.getByPlaceholder('例如：下肢力量基础：深蹲与硬拉').fill(recContent)
@@ -1750,7 +1764,7 @@ async function phaseMobile(browser) {
 
   await login(page, '会员', 'M1001')
   check('移动端会员登录后进入 /member/home', new URL(page.url()).pathname === '/member/home', page.url())
-  await page.locator('.role-main h2').first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {})
+  await page.locator('.work-header h1').waitFor({ state: 'visible', timeout: 8000 })
   await page.waitForTimeout(1600)
   const mob = await page.evaluate(() => {
     const rect = (sel) => {
@@ -1768,7 +1782,8 @@ async function phaseMobile(browser) {
   let s = await layoutStats(page)
   check('移动端会员首页：无横向溢出（根/主区/页面 scrollWidth-clientWidth<=1）', s.overflow <= 1 && s.mainOverflow <= 1 && s.pageOverflow <= 1, JSON.stringify(s))
   const mHome = await pageText(page)
-  check('移动端会员首页内容完整（周伟/我的会员卡/下次预约/推荐课程）', /周伟/.test(mHome) && /我的会员卡/.test(mHome) && /下次预约/.test(mHome) && /推荐课程/.test(mHome), mHome.slice(0, 260))
+  const identity = await page.locator('.work-header .user-menu').getAttribute('aria-label')
+  check('移动端会员首页显示用户入口、会员卡、近期预约和推荐课程', /陆明哲.*会员/.test(identity) && /我的会员卡/.test(mHome) && /近期预约/.test(mHome) && /推荐课程/.test(mHome), mHome.slice(0, 260))
   await shot(page, 'e2e-38-mobile-member-home.png')
 
   await goto(page, '/member/classes', { settle: 1400 })
@@ -1786,7 +1801,7 @@ async function phaseMobile(browser) {
   await session.getByRole('button', { name: '查看详情' }).click()
   const details = page.locator('.el-dialog:visible')
   await details.waitFor()
-  check('手机课程详情与所选卡片一致', (await details.innerText()).includes(await session.locator('h3').innerText()))
+  check('手机课程详情与所选卡片一致', (await details.innerText()).includes(await session.locator('.el-card__header .el-text').innerText()))
   await details.getByRole('button', { name: '关闭', exact: true }).click()
   await details.waitFor({ state: 'hidden' })
   await page.locator('.el-segmented__item').filter({ hasText: '表格' }).click()
@@ -1914,7 +1929,7 @@ async function main() {
     P.adminPage = admin.page
     P.adminCtx = admin.ctx
 
-    await runPhase('管理员 13 页巡检与图表', () => phaseAdminSweep(admin.page))
+    await runPhase('管理员 13 页巡检与报表', () => phaseAdminSweep(admin.page))
     await runPhase('管理员会员管理', () => phaseAdminMembers(admin.page))
     await runPhase('管理员教练管理', () => phaseAdminCoaches(admin.page))
     await runPhase('管理员缴费管理', () => phaseAdminPayments(admin.page))

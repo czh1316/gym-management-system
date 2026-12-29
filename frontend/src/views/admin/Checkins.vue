@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import http, { cleanParams } from '@/api/http'
-import PageHeader from '@/components/PageHeader.vue'
+import { Refresh } from '@element-plus/icons-vue'
 import StatCard from '@/components/StatCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import { formatDateTime, formatFullDateTime, formatNumber } from '@/utils/format'
@@ -114,13 +114,7 @@ onMounted(() => {
 
 <template>
   <div class="page">
-    <PageHeader title="打卡记录" subtitle="查看会员打卡汇总与明细，支持按关键词、场地、类型和日期范围筛选">
-      <template #actions>
-        <el-button :loading="loading || summaryLoading" @click="refresh">刷新</el-button>
-      </template>
-    </PageHeader>
-
-    <div v-loading="summaryLoading" class="summary-block">
+    <div v-loading="summaryLoading" class="mb-16">
       <el-alert
         v-if="summaryError"
         class="mb-16"
@@ -133,28 +127,17 @@ onMounted(() => {
       </el-alert>
 
       <div v-if="summary" class="stat-row">
-        <StatCard label="今日打卡" icon="activity" :value="formatNumber(s.todayCount)" suffix="次" hint="今日 00:00 起" />
-        <StatCard label="近 7 天打卡" icon="calendar-week" :value="formatNumber(s.weekCount)" suffix="次" hint="含今日，近 7 天" />
-        <StatCard label="本月打卡" icon="calendar-check" :value="formatNumber(s.monthCount)" suffix="次" hint="本月 1 日起" />
-        <StatCard label="平均时长" icon="clock" :value="s.avgDuration ?? 0" suffix="分钟" hint="全部打卡平均时长" />
-        <StatCard label="打卡会员数" icon="users" :value="formatNumber(s.uniqueMembers)" suffix="人" hint="累计去重打卡会员" />
+        <StatCard label="今日打卡" icon="activity" :value="formatNumber(s.todayCount)" suffix="次" />
+        <StatCard label="近 7 天打卡" icon="calendar-week" :value="formatNumber(s.weekCount)" suffix="次" />
+        <StatCard label="本月打卡" icon="calendar-check" :value="formatNumber(s.monthCount)" suffix="次" />
+        <StatCard label="平均时长" icon="clock" :value="s.avgDuration ?? 0" suffix="分钟" />
+        <StatCard label="打卡会员数" icon="users" :value="formatNumber(s.uniqueMembers)" suffix="人" />
       </div>
 
-      <EmptyState
-        v-else-if="!summaryLoading && !summaryError"
-        title="暂无打卡汇总数据"
-        description="暂无可展示的打卡汇总，请稍后重试"
-      />
+      <EmptyState v-else-if="!summaryLoading && !summaryError" title="暂无打卡汇总数据" />
     </div>
 
-    <el-card shadow="never" class="mt-16">
-      <template #header>
-        <div class="card-head">
-          <span class="card-title">打卡明细</span>
-          <span class="card-sub">共 {{ total }} 条</span>
-        </div>
-      </template>
-
+    <el-card shadow="never">
       <el-alert
         v-if="loadError"
         class="mb-12"
@@ -192,29 +175,26 @@ onMounted(() => {
         />
         <el-button type="primary" @click="search">查询</el-button>
         <el-button @click="resetQuery">重置</el-button>
+        <span class="spacer" />
+        <el-button :icon="Refresh" :loading="loading || summaryLoading" @click="refresh">刷新</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="rows" border stripe empty-text="暂无打卡记录" style="width: 100%">
-        <el-table-column label="会员" min-width="112">
-          <template #default="{ row }">
-            <div>{{ row.memberName }}</div>
-            <div class="cell-sub">{{ row.memberNo }}</div>
-          </template>
-        </el-table-column>
+      <el-table v-loading="loading" :data="rows" border empty-text="暂无打卡记录" style="width: 100%">
+        <el-table-column prop="memberName" label="会员" min-width="90" show-overflow-tooltip />
         <el-table-column prop="venueName" label="场地" min-width="112" show-overflow-tooltip />
         <el-table-column label="类型" width="88">
           <template #default="{ row }">{{ CHECKIN_TYPE[row.checkinType] || row.checkinType }}</template>
         </el-table-column>
-        <el-table-column label="打卡时间" width="112">
+        <el-table-column label="打卡时间" width="120">
           <template #default="{ row }">{{ formatDateTime(row.checkinTime) }}</template>
         </el-table-column>
-        <el-table-column label="时长" width="80">
+        <el-table-column label="时长" width="90">
           <template #default="{ row }">{{ row.durationMinutes }} 分钟</template>
         </el-table-column>
         <el-table-column label="强度" width="72">
           <template #default="{ row }">{{ INTENSITY[row.intensity] || row.intensity }}</template>
         </el-table-column>
-        <el-table-column label="消耗" width="86">
+        <el-table-column label="消耗" width="94">
           <template #default="{ row }">{{ row.calories }} 千卡</template>
         </el-table-column>
         <el-table-column label="使用器械" min-width="180" show-overflow-tooltip>
@@ -222,7 +202,7 @@ onMounted(() => {
         </el-table-column>
         <el-table-column label="操作" width="68" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="openDetail(row)">详情</el-button>
+            <el-button link type="primary" @click="openDetail(row)">详情</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -231,6 +211,7 @@ onMounted(() => {
         <el-pagination
           background
           layout="total, prev, pager, next"
+          :pager-count="5"
           :total="total"
           :page-size="query.pageSize"
           :current-page="query.page"
@@ -241,7 +222,7 @@ onMounted(() => {
 
     <el-dialog v-model="detailVisible" title="打卡详情" width="640px">
       <template v-if="detailRow">
-        <el-descriptions :column="2" border size="small">
+        <el-descriptions :column="2" border>
           <el-descriptions-item label="会员">{{ detailRow.memberName }}</el-descriptions-item>
           <el-descriptions-item label="会员号">{{ detailRow.memberNo }}</el-descriptions-item>
           <el-descriptions-item label="打卡场地">{{ detailRow.venueName }}</el-descriptions-item>
@@ -255,19 +236,7 @@ onMounted(() => {
           </el-descriptions-item>
           <el-descriptions-item label="消耗热量">{{ detailRow.calories }} 千卡</el-descriptions-item>
           <el-descriptions-item label="使用器械" :span="2">
-            <template v-if="detailRow.equipment && detailRow.equipment.length">
-              <el-tag
-                v-for="item in detailRow.equipment"
-                :key="item.id"
-                size="small"
-                type="info"
-                disable-transitions
-                class="equip-tag"
-              >
-                {{ item.name }}
-              </el-tag>
-            </template>
-            <span v-else class="muted">未使用器械</span>
+            {{ equipmentText(detailRow) }}
           </el-descriptions-item>
           <el-descriptions-item label="备注" :span="2">{{ detailRow.note || '—' }}</el-descriptions-item>
         </el-descriptions>
@@ -282,40 +251,16 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.summary-block {
-  min-height: 130px;
-}
 .stat-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
 }
-.stat-row > * {
-  flex: 1 1 170px;
-  min-width: 0;
+@media (max-width: 1080px) {
+  .stat-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-.card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.card-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #303133;
-}
-.card-sub {
-  font-size: 12px;
-  color: #909399;
-}
-.cell-sub {
-  margin-top: 2px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: #909399;
-}
-.equip-tag {
-  margin: 0 6px 6px 0;
+@media (max-width: 640px) {
+  .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-row > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 </style>

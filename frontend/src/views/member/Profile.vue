@@ -2,7 +2,6 @@
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import http from '@/api/http'
-import PageHeader from '@/components/PageHeader.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { authState, setStoredUser } from '@/stores/auth'
 import { formatDate } from '@/utils/format'
@@ -136,8 +135,6 @@ onMounted(load)
 
 <template>
   <div class="page">
-    <PageHeader title="个人资料" subtitle="维护个人资料与联系方式，保存后立即生效" />
-
     <div v-if="error" class="mb-16">
       <el-alert :title="`加载失败：${error}`" type="error" :closable="false" show-icon />
       <el-button type="primary" class="mt-12" @click="load">重新加载</el-button>
@@ -145,13 +142,7 @@ onMounted(load)
 
     <div v-loading="loading" class="profile-body">
       <template v-if="profile">
-        <el-card shadow="never" class="mb-16">
-          <template #header>
-            <div class="card-head">
-              <span>基本信息</span>
-              <span class="muted small">会员号、账号、加入日期与状态不可修改</span>
-            </div>
-          </template>
+        <el-card shadow="never" class="mb-16" header="基本信息">
           <el-descriptions class="profile-summary" :column="4" border>
             <el-descriptions-item label="会员号">{{ profile.memberNo }}</el-descriptions-item>
             <el-descriptions-item label="账号">{{ account }}</el-descriptions-item>
@@ -172,13 +163,7 @@ onMounted(load)
           </el-descriptions>
         </el-card>
 
-        <el-card shadow="never">
-          <template #header>
-            <div class="card-head">
-              <span>编辑资料</span>
-              <span class="muted small">带 * 为必填项，手机号需为 11 位且未被其他会员使用</span>
-            </div>
-          </template>
+        <el-card shadow="never" header="编辑资料">
 
           <el-form ref="formRef" :model="form" :rules="rules" label-width="110px">
             <el-row :gutter="20">
@@ -240,7 +225,7 @@ onMounted(load)
               </el-col>
               <el-col :xs="24" :md="12">
                 <el-form-item label="邮箱" prop="email">
-                  <el-input v-model="form.email" maxlength="100" placeholder="选填，如 zhouwei@yuefit.cn" />
+                  <el-input v-model="form.email" maxlength="100" placeholder="选填，如 name@example.com" />
                 </el-form-item>
               </el-col>
               <el-col :xs="24" :md="12">
@@ -290,17 +275,6 @@ onMounted(load)
   .profile-summary :deep(.el-descriptions__table tr) {
     grid-template-columns:94px minmax(0,1fr);
   }
-}
-.card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.small {
-  font-size: 12px;
-  line-height: 1.6;
 }
 .profile-body {
   min-height: 200px;

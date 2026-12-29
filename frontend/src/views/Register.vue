@@ -93,9 +93,8 @@ async function submit() {
 
 <template>
   <AuthLayout class="register-page">
-    <section class="auth-card register-card">
+    <section class="register-card">
       <h2 class="register-title auth-title">注册会员账号</h2>
-      <p class="register-subtitle auth-subtitle">填写个人信息，注册成功后将自动登录。</p>
 
       <el-form
         ref="formRef"
@@ -165,7 +164,7 @@ async function submit() {
           </el-col>
         </el-row>
 
-        <div v-if="error" role="alert" class="register-error auth-error">{{ error }}</div>
+        <el-alert v-if="error" class="register-error mb-16" type="error" :title="error" :closable="false" show-icon />
 
         <el-button
           type="primary"
@@ -179,10 +178,8 @@ async function submit() {
       </el-form>
 
       <div class="register-login auth-switch">
-        <span>已有账号？</span>
         <router-link to="/login">返回登录</router-link>
       </div>
-      <p class="register-note">管理员、教练账号由后台创建；会员可自助注册。</p>
     </section>
   </AuthLayout>
 </template>

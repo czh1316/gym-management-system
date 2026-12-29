@@ -1,8 +1,8 @@
 # 健身房管理系统 · 前端
 
-在原源码 `frontend/` 基础上完善的前端：Vite + Vue 3 + Vue Router + Element Plus + ECharts，包含管理员、会员、教练三端共 24 个业务页面及会员注册、登录页。
+前端使用 Vite、Vue 3、Vue Router、Element Plus 和 Element Plus Icons。管理员、会员和教练共用浅色布局，包含 26 个业务页面及注册、登录页。
 
-界面保持原源码的朴素后台风格：白底内容区、深蓝灰侧栏 `#304156`、菜单选中 `#ffd04b`、Element Plus 默认蓝色主按钮、基础 `el-table` / `el-form` / `el-dialog` / `el-card`；不使用图片、品牌插画、图标库、渐变或大卡片。
+页面名称统一显示在顶栏。侧栏支持折叠，窄屏下切换为抽屉。使用 `Ctrl + K` 或 `⌘ + K` 搜索功能，按方向键选择后回车跳转。报表使用 Element Plus 表格和进度条，手机上可在表格内横向滑动。
 
 ## 启动
 
@@ -21,16 +21,16 @@ npm run preview  # 预览构建产物，默认 4173
 ```
 src/
 ├── api/http.js            # Axios 实例：统一解包 {code,message,data}、401 处理、错误提示
-├── components/            # PageHeader / StatCard / StatusBadge / EChart / EmptyState
-├── layouts/AppLayout.vue  # 220px 侧栏 + 白底主区；≤768px 顶部换行导航
+├── components/            # StatCard / StatusBadge / AssistantAnswer / EmptyState
+├── layouts/AppLayout.vue  # 白色侧栏与顶栏，≤900px 使用抽屉导航
 ├── router/index.js        # 路由与角色守卫
 ├── stores/auth.js         # 登录态
-├── styles/index.css       # 基础布局类，保持 Element Plus 默认外观
+├── styles/index.css       # Element Plus 浅色主题与公共布局
 ├── utils/                 # 枚举、日期、金额与格式化
 └── views/
-    ├── Login.vue / Register.vue / NotFound.vue
-    ├── admin/             # 运营总览、数据洞察、会员、教练、会员卡、缴费、收支、健身项目、预约、场地、器械、打卡
-    ├── member/            # 首页、会员卡、课程预约、私教预约、我的预约、健身打卡、个人资料
+    ├── Login.vue / Register.vue / Assistant.vue / NotFound.vue
+    ├── admin/             # 运营总览、数据洞察、AI 经营决策、会员、教练、会员卡、缴费、收支、健身项目、预约、场地、器械、打卡
+    ├── member/            # 首页、AI 健身计划、会员卡、课程预约、私教预约、我的预约、健身打卡、个人资料
     └── coach/             # 工作台、预约排期、我的学员、训练记录、可约时间
 ```
 

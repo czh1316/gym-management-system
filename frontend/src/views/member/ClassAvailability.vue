@@ -5,14 +5,10 @@ const full = computed(() => props.row.status === 'FULL' || Number(props.row.avai
 </script>
 
 <template>
-  <div class="course-tags">
-    <el-tag v-if="row.booked" type="success" size="small">已预约</el-tag>
-    <el-tag v-else-if="row.conflict" type="warning" size="small">时间冲突</el-tag>
-    <el-tag v-if="full" type="info" size="small">已满</el-tag>
-    <el-tag v-else-if="!row.conflict && !row.booked" type="primary" size="small">可预约</el-tag>
-  </div>
+  <el-space wrap>
+    <el-tag v-if="row.booked" type="success">已预约</el-tag>
+    <el-tag v-else-if="row.conflict" type="warning">时间冲突</el-tag>
+    <el-tag v-if="full" type="info">已满</el-tag>
+    <el-tag v-else-if="!row.booked && !row.conflict" type="primary">可预约</el-tag>
+  </el-space>
 </template>
-
-<style scoped>
-.course-tags { display:flex; gap:5px; flex-wrap:wrap; }
-</style>

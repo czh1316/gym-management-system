@@ -243,8 +243,8 @@ async function phase0HealthAndAuth() {
   const mLogin = await S.m1001.post('/api/auth/login', { role: 'MEMBER', account: 'M1001', password: '123456' })
   const mUser = data(mLogin)
   check(
-    '会员 M1001/123456 登录成功（role=MEMBER、memberNo=M1001、name=周伟）',
-    ok(mLogin) && mUser && mUser.role === 'MEMBER' && mUser.memberNo === 'M1001' && mUser.name === '周伟' && mUser.id != null,
+    '会员 M1001/123456 登录成功（role=MEMBER、memberNo=M1001、name=陆明哲）',
+    ok(mLogin) && mUser && mUser.role === 'MEMBER' && mUser.memberNo === 'M1001' && mUser.name === '陆明哲' && mUser.id != null,
     brief(mLogin),
   )
   S.m1001Id = mUser?.id
@@ -262,8 +262,8 @@ async function phase0HealthAndAuth() {
   const cLogin = await S.coach01.post('/api/auth/login', { role: 'COACH', account: 'coach01', password: '123456' })
   const cUser = data(cLogin)
   check(
-    '教练 coach01/123456 登录成功（role=COACH、coachNo 存在、name=林静）',
-    ok(cLogin) && cUser && cUser.role === 'COACH' && cUser.name === '林静' && cUser.coachNo && cUser.id != null,
+    '教练 coach01/123456 登录成功（role=COACH、coachNo 存在、name=徐曼）',
+    ok(cLogin) && cUser && cUser.role === 'COACH' && cUser.name === '徐曼' && cUser.coachNo && cUser.id != null,
     brief(cLogin),
   )
   S.coach01Id = cUser?.id
@@ -452,7 +452,7 @@ async function phase1AdminReads() {
   check('GET /api/admin/members 分页结构正确且非空', ok(r) && isPage(p) && p.items.length > 0 && p.total >= p.items.length, brief(r))
   check('MemberVO 字段齐全（id/memberNo/name/gender/phone/status/totalCheckins）', Array.isArray(p?.items) && p.items.every((m) => m.id != null && /^M\d+$/.test(m.memberNo || '') && m.name && m.gender && m.phone && m.status && typeof m.totalCheckins === 'number'), JSON.stringify(p?.items?.[0]))
   const kw = await S.admin.get(`/api/admin/members${q({ keyword: 'M1001' })}`)
-  check('会员 keyword=M1001 检索命中且返回 M1001 周伟', ok(kw) && data(kw)?.items?.some((m) => m.memberNo === 'M1001' && m.name === '周伟'), brief(kw))
+  check('会员 keyword=M1001 检索命中且返回 M1001 陆明哲', ok(kw) && data(kw)?.items?.some((m) => m.memberNo === 'M1001' && m.name === '陆明哲'), brief(kw))
   const frozen = await S.admin.get(`/api/admin/members${q({ status: 'FROZEN', pageSize: 100 })}`)
   check('会员 status=FROZEN 筛选结果全部为已冻结', ok(frozen) && data(frozen)?.items?.every((m) => m.status === 'FROZEN'), brief(frozen))
   const bigPage = await S.admin.get('/api/admin/members?pageSize=1000')
@@ -467,8 +467,8 @@ async function phase1AdminReads() {
   p = data(r)
   check('GET /api/admin/coaches 分页结构正确且非空', ok(r) && isPage(p) && p.items.length > 0 && p.total >= p.items.length, brief(r))
   check('CoachVO 字段齐全（coachNo/username/name/specialty/status/studentCount/upcomingSessions）', Array.isArray(p?.items) && p.items.every((c) => c.id != null && c.coachNo && c.username && c.name && c.specialty && c.status && typeof c.studentCount === 'number' && typeof c.upcomingSessions === 'number'), JSON.stringify(p?.items?.[0]))
-  const ckw = await S.admin.get(`/api/admin/coaches${q({ keyword: '林静' })}`)
-  check('教练 keyword=林静 检索命中 coach01', ok(ckw) && data(ckw)?.items?.some((c) => c.username === 'coach01' && c.name === '林静'), brief(ckw))
+  const ckw = await S.admin.get(`/api/admin/coaches${q({ keyword: '徐曼' })}`)
+  check('教练 keyword=徐曼 检索命中 coach01', ok(ckw) && data(ckw)?.items?.some((c) => c.username === 'coach01' && c.name === '徐曼'), brief(ckw))
   S.coach01Row = data(ckw)?.items?.find((c) => c.username === 'coach01') || null
   const inactiveCoaches = await S.admin.get('/api/admin/coaches?status=INACTIVE&pageSize=100')
   check('教练 status=INACTIVE 筛选结果全部为停用', ok(inactiveCoaches) && data(inactiveCoaches)?.items?.every((c) => c.status === 'INACTIVE'), brief(inactiveCoaches))
@@ -488,7 +488,7 @@ async function phase1AdminReads() {
   check('GET /api/admin/member-cards 分页结构正确且非空', ok(r) && isPage(p) && p.items.length > 0, brief(r))
   check('MemberCardVO 字段完整（cardNo/memberName/planName/cardType/status/paidAmount）', Array.isArray(p?.items) && p.items.every((c) => c.id != null && c.cardNo && c.memberId != null && c.memberName && c.planName && ['DURATION', 'SESSION'].includes(c.cardType) && c.status && typeof c.paidAmount === 'number' && c.startDate && c.endDate), JSON.stringify(p?.items?.[0]))
   const cardsByKw = await S.admin.get(`/api/admin/member-cards${q({ keyword: 'M1001', pageSize: 100 })}`)
-  check('已发卡 keyword=M1001 按会员检索命中', ok(cardsByKw) && data(cardsByKw)?.items?.length >= 1 && data(cardsByKw).items.every((c) => c.memberNo === 'M1001' || c.memberName === '周伟' || c.cardNo.includes('M1001') || c.planName.includes('M1001')), brief(cardsByKw).slice(0, 300))
+  check('已发卡 keyword=M1001 按会员检索命中', ok(cardsByKw) && data(cardsByKw)?.items?.length >= 1 && data(cardsByKw).items.every((c) => c.memberNo === 'M1001' || c.memberName === '陆明哲' || c.cardNo.includes('M1001') || c.planName.includes('M1001')), brief(cardsByKw).slice(0, 300))
 
   // 缴费
   r = await S.admin.get('/api/admin/payments?page=1&pageSize=10')
@@ -563,7 +563,7 @@ async function phase1AdminReads() {
   check('CheckinVO 字段完整（memberName/venueName/checkinTime/durationMinutes/calories/equipment 数组）', Array.isArray(p?.items) && p.items.every((x) => x.id != null && x.memberId != null && x.memberName && x.memberNo && x.venueId != null && x.venueName && x.checkinTime && typeof x.durationMinutes === 'number' && typeof x.calories === 'number' && x.intensity && Array.isArray(x.equipment)), JSON.stringify(p?.items?.[0]))
   check('打卡列表按 checkinTime 倒序', Array.isArray(p?.items) && p.items.every((x, i) => i === 0 || String(p.items[i - 1].checkinTime) >= String(x.checkinTime)), JSON.stringify(p?.items?.slice(0, 3).map((x) => x.checkinTime)))
   const ciM = await S.admin.get(`/api/admin/checkins${q({ keyword: 'M1001', pageSize: 100 })}`)
-  check('打卡 keyword=M1001 检索命中且全为 M1001', ok(ciM) && data(ciM)?.items?.length >= 1 && data(ciM).items.every((x) => x.memberNo === 'M1001' || x.memberName === '周伟'), brief(ciM).slice(0, 400))
+  check('打卡 keyword=M1001 检索命中且全为 M1001', ok(ciM) && data(ciM)?.items?.length >= 1 && data(ciM).items.every((x) => x.memberNo === 'M1001' || x.memberName === '陆明哲'), brief(ciM).slice(0, 400))
   const ciSummary = await S.admin.get('/api/admin/checkins/summary')
   const cis = data(ciSummary)
   check('GET /api/admin/checkins/summary 字段齐全且 today<=week、today<=month', ok(ciSummary) && cis && ['todayCount', 'weekCount', 'monthCount', 'avgDuration', 'uniqueMembers'].every((k) => typeof cis[k] === 'number' && cis[k] >= 0) && cis.todayCount <= cis.weekCount && cis.todayCount <= cis.monthCount && cis.todayCount >= 1, brief(ciSummary))
@@ -1758,7 +1758,7 @@ async function phase8M1001() {
   check('M1001 GET /api/member/dashboard 成功且 data 为对象', ok(d0) && dash && typeof dash === 'object', brief(d0))
   if (!ok(d0) || !dash) throw new Error('M1001 dashboard 不可用，会员端阶段中止')
   S.m1001DashBefore = dash
-  check('dashboard.member 为 M1001 周伟（ACTIVE），cards 非空', dash.member?.memberNo === 'M1001' && dash.member?.name === '周伟' && dash.member?.status === 'ACTIVE' && Array.isArray(dash.cards) && dash.cards.length >= 1, JSON.stringify({ member: dash.member && { memberNo: dash.member.memberNo, name: dash.member.name, status: dash.member.status }, cards: dash.cards?.length }))
+  check('dashboard.member 为 M1001 陆明哲（ACTIVE），cards 非空', dash.member?.memberNo === 'M1001' && dash.member?.name === '陆明哲' && dash.member?.status === 'ACTIVE' && Array.isArray(dash.cards) && dash.cards.length >= 1, JSON.stringify({ member: dash.member && { memberNo: dash.member.memberNo, name: dash.member.name, status: dash.member.status }, cards: dash.cards?.length }))
   check('dashboard.activeCard 为 ACTIVE 且未过期（endDate>=今天）', Boolean(dash.activeCard) && dash.activeCard.status === 'ACTIVE' && dash.activeCard.endDate >= TODAY, JSON.stringify(dash.activeCard && { id: dash.activeCard.id, status: dash.activeCard.status, endDate: dash.activeCard.endDate }))
   check('dashboard.stats 字段齐全且均为数字', ['upcomingBookings', 'totalCheckins', 'monthCheckins', 'streakDays', 'trainingMinutes'].every((k) => typeof dash.stats?.[k] === 'number'), JSON.stringify(dash.stats))
   soft('M1001 stats.upcomingBookings > 0（种子有未来预约）', dash.stats?.upcomingBookings > 0, JSON.stringify(dash.stats))
@@ -1772,7 +1772,7 @@ async function phase8M1001() {
   const cardsR = await m.get('/api/member/cards')
   const cards = data(cardsR)
   check('M1001 GET /api/member/cards 非空且含 ACTIVE 有效卡', ok(cardsR) && Array.isArray(cards) && cards.length >= 1 && cards.some((c) => c.status === 'ACTIVE') && cards.some((c) => c.status === 'ACTIVE' && c.endDate >= TODAY), brief(cardsR).slice(0, 400))
-  check('M1001 会员卡字段完整（cardNo/planName/cardType/status/paidAmount/startDate/endDate）', Array.isArray(cards) && cards.every((c) => c.id != null && c.cardNo && c.memberId === cid && c.memberName === '周伟' && c.memberNo === 'M1001' && c.planName && ['DURATION', 'SESSION'].includes(c.cardType) && typeof c.paidAmount === 'number' && c.startDate && c.endDate && c.status), JSON.stringify(cards?.[0]))
+  check('M1001 会员卡字段完整（cardNo/planName/cardType/status/paidAmount/startDate/endDate）', Array.isArray(cards) && cards.every((c) => c.id != null && c.cardNo && c.memberId === cid && c.memberName === '陆明哲' && c.memberNo === 'M1001' && c.planName && ['DURATION', 'SESSION'].includes(c.cardType) && typeof c.paidAmount === 'number' && c.startDate && c.endDate && c.status), JSON.stringify(cards?.[0]))
   check('M1001 会员卡次数自洽（次卡 used+remaining=total；期限卡次数为 null）', Array.isArray(cards) && cards.every((c) => (c.cardType === 'DURATION' ? c.totalSessions == null && c.remainingSessions == null && c.usedSessions == null : c.usedSessions + c.remainingSessions === c.totalSessions && c.remainingSessions >= 0)), JSON.stringify(cards?.map((c) => ({ id: c.id, cardType: c.cardType, total: c.totalSessions, remaining: c.remainingSessions, used: c.usedSessions }))))
 
   const mpR = await m.get('/api/member/card-plans')
@@ -1822,7 +1822,7 @@ async function phase8M1001() {
     const bk = data(br)
     if (!ok(br) || !bk?.id) continue
     mClassDone = true
-    check(`M1001 预约无冲突未来团课成功（${cand.name}）`, bk.type === 'CLASS' && bk.status === 'CONFIRMED' && bk.memberId === cid && bk.memberNo === 'M1001' && bk.memberName === '周伟' && bk.memberPhone && bk.itemName === cand.name && bk.coachId === cand.coachId && bk.coachName === cand.coachName && bk.venueId === cand.venueId && bk.venueName === cand.venueName && bk.startTime === cand.startTime && bk.endTime === cand.endTime && bk.bookingNo && bk.createdAt, brief(br))
+    check(`M1001 预约无冲突未来团课成功（${cand.name}）`, bk.type === 'CLASS' && bk.status === 'CONFIRMED' && bk.memberId === cid && bk.memberNo === 'M1001' && bk.memberName === '陆明哲' && bk.memberPhone && bk.itemName === cand.name && bk.coachId === cand.coachId && bk.coachName === cand.coachName && bk.venueId === cand.venueId && bk.venueName === cand.venueName && bk.startTime === cand.startTime && bk.endTime === cand.endTime && bk.bookingNo && bk.createdAt, brief(br))
     const afterCls = await classById(cand.id)
     check('M1001 报名后一致性：bookedCount +1、availableSeats -1', afterCls?.bookedCount === beforeCls.bookedCount + 1 && afterCls?.availableSeats === beforeCls.availableSeats - 1 && afterCls?.status === (afterCls.bookedCount >= afterCls.capacity ? 'FULL' : 'OPEN'), JSON.stringify({ before: { booked: beforeCls.bookedCount, seats: beforeCls.availableSeats }, after: afterCls && { booked: afterCls.bookedCount, seats: afterCls.availableSeats, status: afterCls.status } }))
     const upAfter = data(await m.get('/api/member/class-bookings?scope=upcoming&pageSize=100'))
@@ -1884,7 +1884,7 @@ async function phase8M1001() {
     const bk = data(br)
     if (!ok(br) || !bk?.id) continue
     mCoachDone = true
-    check('M1001 预约无冲突私教时段成功（COACH/CONFIRMED/M1001/字段完整）', bk.type === 'COACH' && bk.status === 'CONFIRMED' && bk.memberId === cid && bk.memberNo === 'M1001' && bk.memberName === '周伟' && bk.coachId === cand.coach.id && bk.coachName === cand.coach.name && bk.startTime === cand.slot.startTime && bk.endTime === cand.slot.endTime && bk.focus === 'QA 体态与呼吸训练' && bk.note === 'QA 自动化 M1001 私教预约' && /私教/.test(bk.itemName || '') && bk.bookingNo && bk.createdAt, brief(br))
+    check('M1001 预约无冲突私教时段成功（COACH/CONFIRMED/M1001/字段完整）', bk.type === 'COACH' && bk.status === 'CONFIRMED' && bk.memberId === cid && bk.memberNo === 'M1001' && bk.memberName === '陆明哲' && bk.coachId === cand.coach.id && bk.coachName === cand.coach.name && bk.startTime === cand.slot.startTime && bk.endTime === cand.slot.endTime && bk.focus === 'QA 体态与呼吸训练' && bk.note === 'QA 自动化 M1001 私教预约' && /私教/.test(bk.itemName || '') && bk.bookingNo && bk.createdAt, brief(br))
     const up = data(await m.get('/api/member/coach-bookings?scope=upcoming&pageSize=100'))
     check('M1001 我的私教预约 upcoming 出现新预约', Boolean(up?.items?.some((b) => b.id === bk.id && b.status === 'CONFIRMED')), JSON.stringify(up?.items?.map((b) => [b.id, b.status])?.slice(0, 5)))
     const sr2 = data(await m.get(`/api/member/coaches/${cand.coach.id}/slots`)) || []
@@ -1907,7 +1907,7 @@ async function phase8M1001() {
   setGroup('21. 会员 M1001 · 个人资料更新（改后改回原值）')
   const profR = await m.get('/api/member/profile')
   const prof = data(profR)
-  check('GET /api/member/profile 返回 M1001 完整资料', ok(profR) && prof?.memberNo === 'M1001' && prof?.name === '周伟' && prof?.phone && prof?.gender && prof?.id === cid, brief(profR).slice(0, 400))
+  check('GET /api/member/profile 返回 M1001 完整资料', ok(profR) && prof?.memberNo === 'M1001' && prof?.name === '陆明哲' && prof?.phone && prof?.gender && prof?.id === cid, brief(profR).slice(0, 400))
   if (ok(profR) && prof) {
     S.m1001ProfileOriginal = prof
     const changed = { name: prof.name, gender: prof.gender, age: prof.age, heightCm: prof.heightCm, weightKg: prof.weightKg, phone: prof.phone, email: `qa_${RUN}_m1001@example.com`, emergencyContact: `QA 紧急联系人 ${RUN}`, notes: `QA 自动化资料测试 ${RUN}` }
@@ -1918,7 +1918,7 @@ async function phase8M1001() {
     const revert = { name: prof.name, gender: prof.gender, age: prof.age, heightCm: prof.heightCm, weightKg: prof.weightKg, phone: prof.phone, email: prof.email ?? null, emergencyContact: prof.emergencyContact ?? null, notes: prof.notes ?? null }
     const rr = await m.put('/api/member/profile', revert)
     const rg = data(await m.get('/api/member/profile'))
-    check('改回原资料成功（email/emergencyContact/notes 与初始一致）', ok(rr) && rg?.email === (prof.email ?? null) && rg?.emergencyContact === (prof.emergencyContact ?? null) && rg?.notes === (prof.notes ?? null) && rg?.phone === prof.phone && rg?.name === '周伟' && rg?.memberNo === 'M1001', JSON.stringify({ before: { email: prof.email, ec: prof.emergencyContact, notes: prof.notes }, after: { email: rg?.email, ec: rg?.emergencyContact, notes: rg?.notes } }))
+    check('改回原资料成功（email/emergencyContact/notes 与初始一致）', ok(rr) && rg?.email === (prof.email ?? null) && rg?.emergencyContact === (prof.emergencyContact ?? null) && rg?.notes === (prof.notes ?? null) && rg?.phone === prof.phone && rg?.name === '陆明哲' && rg?.memberNo === 'M1001', JSON.stringify({ before: { email: prof.email, ec: prof.emergencyContact, notes: prof.notes }, after: { email: rg?.email, ec: rg?.emergencyContact, notes: rg?.notes } }))
   }
 
   setGroup('22. 会员 M1001 · 健身打卡（器械关联）与统计一致性')
@@ -1940,7 +1940,7 @@ async function phase8M1001() {
   const CI = data(cir)
   check(
     'M1001 打卡成功（CheckinVO：45 分钟/HIGH/卡路里 405/GYM/场地/2 件器械/时间今天）',
-    ok(cir) && CI?.id != null && CI.memberId === cid && CI.memberNo === 'M1001' && CI.memberName === '周伟' && CI.venueId === S.equipVenue.id && CI.venueName === S.equipVenue.name && CI.durationMinutes === 45 && CI.intensity === 'HIGH' && CI.calories === 405 && CI.checkinType === 'GYM' && CI.note === checkinBody.note && Array.isArray(CI.equipment) && CI.equipment.length === 2 && CI.equipment.some((e) => e.id === S.equipUsedA.id) && CI.equipment.some((e) => e.id === S.equipUsedB.id) && CI.equipment.every((e) => e.name && e.category) && String(CI.checkinTime || '').startsWith(TODAY),
+    ok(cir) && CI?.id != null && CI.memberId === cid && CI.memberNo === 'M1001' && CI.memberName === '陆明哲' && CI.venueId === S.equipVenue.id && CI.venueName === S.equipVenue.name && CI.durationMinutes === 45 && CI.intensity === 'HIGH' && CI.calories === 405 && CI.checkinType === 'GYM' && CI.note === checkinBody.note && Array.isArray(CI.equipment) && CI.equipment.length === 2 && CI.equipment.some((e) => e.id === S.equipUsedA.id) && CI.equipment.some((e) => e.id === S.equipUsedB.id) && CI.equipment.every((e) => e.name && e.category) && String(CI.checkinTime || '').startsWith(TODAY),
     brief(cir),
   )
   if (CI?.id) {
@@ -2052,7 +2052,7 @@ async function phase9Coach01() {
   const recBody = { memberId: student.memberId, recordDate: TODAY, trainingContent: `QA自动化训练记录 ${RUN}`, durationMinutes: 45, intensity: 'MEDIUM', notes: 'QA 自动化创建，测试后删除' }
   const trR = await c.post('/api/coach/training-records', recBody)
   const TR = data(trR)
-  check('coach01 为学员新增训练记录成功（TrainingRecordVO 字段完整、coachName=林静、recordDate=今天）', ok(trR) && TR?.id != null && TR.memberId === student.memberId && TR.memberName === student.name && TR.memberNo === student.memberNo && TR.coachId === cid && TR.coachName === '林静' && TR.recordDate === TODAY && TR.trainingContent === recBody.trainingContent && TR.durationMinutes === 45 && TR.intensity === 'MEDIUM' && TR.notes === recBody.notes && TR.createdAt, brief(trR))
+  check('coach01 为学员新增训练记录成功（TrainingRecordVO 字段完整、coachName=徐曼、recordDate=今天）', ok(trR) && TR?.id != null && TR.memberId === student.memberId && TR.memberName === student.name && TR.memberNo === student.memberNo && TR.coachId === cid && TR.coachName === '徐曼' && TR.recordDate === TODAY && TR.trainingContent === recBody.trainingContent && TR.durationMinutes === 45 && TR.intensity === 'MEDIUM' && TR.notes === recBody.notes && TR.createdAt, brief(trR))
   if (TR?.id) {
     const trListR = await c.get(`/api/coach/training-records${q({ memberId: student.memberId, pageSize: 100 })}`)
     const trList = data(trListR)
@@ -2130,7 +2130,7 @@ async function phase9Coach01() {
       check('coach01 新增与 S1 重叠的时段（+30 分钟）→ 409 + 中文提示含“重叠/冲突/已有”', conflict(s2r, /重叠|冲突|已有|时段/), brief(s2r))
       const ab = await cA.post('/api/member/coach-bookings', { slotId: S1.id, focus: 'QA coach01 学员验证' })
       const ABS = data(ab)
-      check('会员 A 预约 coach01 时段 S1 成功（成为 coach01 的学员）', ok(ab) && ABS?.id != null && ABS.type === 'COACH' && ABS.status === 'CONFIRMED' && ABS.coachId === cid && ABS.memberId === S.memberA.id && ABS.coachName === '林静', brief(ab))
+      check('会员 A 预约 coach01 时段 S1 成功（成为 coach01 的学员）', ok(ab) && ABS?.id != null && ABS.type === 'COACH' && ABS.status === 'CONFIRMED' && ABS.coachId === cid && ABS.memberId === S.memberA.id && ABS.coachName === '徐曼', brief(ab))
       if (ABS?.id) {
         const delBlocked = await c.delete(`/api/coach/slots/${S1.id}`)
         check('coach01 删除已被 A 预约的时段 S1 被拒（400/409 + 中文提示“已被预约/无法删除”）', err(delBlocked, [400, 409]) && /已被预约|已预约|无法|不可|占用|取消|BOOKED/.test(delBlocked.json.message || ''), brief(delBlocked))

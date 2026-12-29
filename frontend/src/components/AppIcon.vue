@@ -1,17 +1,29 @@
 <script setup>
+import {
+  Aim, ArrowRight, BottomRight, Calendar, Clock, Coin, CreditCard, DataAnalysis,
+  DataLine, Document, DocumentChecked, Finished, Histogram, House, Location,
+  Medal, Odometer, Stamp, Tickets, Timer, Tools, TrendCharts, User, UserFilled, Wallet,
+} from '@element-plus/icons-vue'
+
 defineProps({
   name: { type: String, required: true },
-  size: { type: Number, default: 20 },
+  size: { type: Number, default: 18 },
 })
+
+const icons = {
+  'layout-dashboard': Odometer, 'chart-histogram': Histogram, 'chart-line': DataLine,
+  'trending-up': TrendCharts, users: User, 'user-star': Medal, 'user-circle': UserFilled,
+  'credit-card': CreditCard, 'receipt-2': Tickets, wallet: Wallet, 'currency-yen': Coin,
+  'calendar-event': Calendar, 'calendar-check': DocumentChecked, 'calendar-week': Calendar,
+  'calendar-time': Timer, 'map-pin': Location, barbell: Tools, fingerprint: Stamp,
+  home: House, target: Aim, 'clipboard-text': Document, 'clipboard-list': Finished,
+  clock: Clock, activity: DataAnalysis, 'arrow-down-right': BottomRight,
+  'chevron-right': ArrowRight,
+}
 </script>
 
 <template>
-  <svg class="app-icon" :width="size" :height="size" viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <use :href="'/tabler.svg#' + name" />
-  </svg>
+  <el-icon v-if="icons[name]" class="app-icon" :size="size" aria-hidden="true">
+    <component :is="icons[name]" />
+  </el-icon>
 </template>
-
-<style scoped>
-.app-icon { flex-shrink: 0; vertical-align: middle; }
-</style>

@@ -82,10 +82,6 @@ export const CHECKIN_TYPE = {
 }
 
 export const CLASS_CATEGORIES = ['力量塑形', '瑜伽普拉提', '有氧燃脂', '体能训练', '运动康复', '格斗搏击']
-export const courseIcons = {
-  力量塑形: 'barbell', 瑜伽普拉提: 'yoga', 有氧燃脂: 'run',
-  体能训练: 'activity', 运动康复: 'user-star', 格斗搏击: 'target',
-}
 
 export const DIFFICULTIES = ['初级', '中级', '高级']
 

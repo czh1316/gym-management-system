@@ -2,9 +2,8 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '@/api/http'
-import PageHeader from '@/components/PageHeader.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
-import { dayjs, formatDate, formatTimeRange, relativeDay } from '@/utils/format'
+import { dayjs, formatDate, formatTimeRange } from '@/utils/format'
 
 const activeTab = ref('class')
 
@@ -112,8 +111,6 @@ onMounted(() => {
 
 <template>
   <div class="page">
-    <PageHeader title="我的预约" subtitle="查看团课与私教预约，已确认且未开始的预约可取消" />
-
     <el-card shadow="never">
       <el-tabs v-model="activeTab" @tab-change="onTabChange">
         <el-tab-pane label="团课预约" name="class" />
@@ -125,37 +122,24 @@ onMounted(() => {
           <el-radio-button value="upcoming">即将开始</el-radio-button>
           <el-radio-button value="history">历史</el-radio-button>
         </el-radio-group>
-        <span class="spacer"></span>
-        <span class="muted small">
-          {{ activeTab === 'class' ? '团课' : '私教' }}预约共 {{ current.total }} 条
-        </span>
       </div>
 
       <div v-if="current.error" class="mb-12">
         <el-alert :title="`加载失败：${current.error}`" type="error" :closable="false" show-icon />
-        <el-button type="primary" size="small" class="mt-12" @click="loadActive">重试</el-button>
+        <el-button type="primary" class="mt-12" @click="loadActive">重试</el-button>
       </div>
 
       <el-table
         v-loading="current.loading"
         :data="current.rows"
         border
-        stripe
         style="width: 100%"
         :empty-text="current.scope === 'upcoming' ? '暂无即将开始的预约' : '暂无历史预约'"
       >
-        <el-table-column label="课程 / 项目" min-width="190">
-          <template #default="{ row }">
-            <div>{{ row.itemName }}</div>
-            <div class="muted small">{{ row.bookingNo }}</div>
-          </template>
-        </el-table-column>
+        <el-table-column prop="itemName" label="课程 / 项目" min-width="190" show-overflow-tooltip />
         <el-table-column prop="coachName" label="教练" width="100" />
         <el-table-column label="时间" min-width="200">
-          <template #default="{ row }">
-            <div>{{ formatDate(row.startTime) }} {{ formatTimeRange(row.startTime, row.endTime) }}</div>
-            <div class="muted small">{{ relativeDay(row.startTime) }}</div>
-          </template>
+          <template #default="{ row }">{{ formatDate(row.startTime) }} {{ formatTimeRange(row.startTime, row.endTime) }}</template>
         </el-table-column>
         <el-table-column label="场地" min-width="130">
           <template #default="{ row }">{{ row.venueName || '—' }}</template>
@@ -165,13 +149,13 @@ onMounted(() => {
             <StatusBadge kind="booking" :status="row.status" />
           </template>
         </el-table-column>
+        <el-table-column prop="bookingNo" label="预约编号" min-width="180" show-overflow-tooltip />
         <el-table-column label="操作" width="110" fixed="right">
           <template #default="{ row }">
             <el-button
               v-if="canCancel(row)"
               link
               type="danger"
-              size="small"
               :loading="cancellingId === row.id"
               @click="cancelBooking(row)"
             >
@@ -192,17 +176,6 @@ onMounted(() => {
           @current-change="onPageChange"
         />
       </div>
-
-      <div class="form-tip">
-        仅“已预约”且尚未开始的预约可以取消；已签到、已完成、已取消或已开始的预约不可取消。
-      </div>
     </el-card>
   </div>
 </template>
-
-<style scoped>
-.small {
-  font-size: 12px;
-  line-height: 1.6;
-}
-</style>

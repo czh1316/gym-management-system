@@ -21,37 +21,64 @@ async function importProfile() {
     importing.value = false
   }
 }
-defineExpose({ validate: () => !importing.value && form.value.reportValidity() })
+const rules = {
+  heightCm: [{ type: 'number', required: true, min: 100, max: 250, message: '请输入 100–250 cm', trigger: 'blur' }],
+  weightKg: [{ type: 'number', required: true, min: 20, max: 300, message: '请输入 20–300 kg', trigger: 'blur' }],
+}
+defineExpose({
+  validate: () => !importing.value && form.value.validate().catch(() => false),
+})
 </script>
 
 <template>
-  <form ref="form" @submit.prevent="emit('plan')">
-    <fieldset :disabled="busy || importing">
-      <div class="row">
-        <label>身高（cm）<input v-model.number="training.heightCm" type="number" required min="100" max="250" step="0.1" placeholder="如 170" /></label>
-        <label>体重（kg）<input v-model.number="training.weightKg" type="number" required min="20" max="300" step="0.1" placeholder="如 65" /></label>
-      </div>
-      <button type="button" class="import" @click="importProfile">{{ importing ? '正在读取…' : '从个人资料带入身高和体重' }}</button>
-      <label>训练目标<select v-model="training.goal"><option v-for="goal in ['增强体能', '减脂塑形', '增肌增力', '改善耐力']" :key="goal">{{ goal }}</option></select></label>
-      <label>训练经验<select v-model="training.experience"><option v-for="level in ['刚开始', '有一定基础', '长期训练']" :key="level">{{ level }}</option></select></label>
-      <div class="row">
-        <label>每周训练<select v-model="training.daysPerWeek"><option v-for="n in 7" :key="n" :value="n">{{ n }} 天</option></select></label>
-        <label>每次时长<select v-model="training.minutes"><option v-for="n in [15, 20, 30, 40, 45, 60, 75, 90]" :key="n" :value="n">{{ n }} 分钟</option></select></label>
-      </div>
-      <p>生成或发送消息时，训练资料和近期对话将发往硅基流动。此处的修改不会写回个人资料。</p>
-      <el-button type="primary" native-type="submit" :disabled="busy || importing">生成一周训练计划</el-button>
-    </fieldset>
-  </form>
+  <el-form ref="form" :model="training" :rules="rules" label-position="top" :disabled="busy || importing"
+    scroll-to-error novalidate @submit.prevent="emit('plan')">
+    <el-row :gutter="12">
+      <el-col :span="12">
+        <el-form-item prop="heightCm" label="身高（cm）">
+          <el-input v-model.number="training.heightCm" type="number" step="0.1" placeholder="如 170" />
+        </el-form-item>
+      </el-col>
+      <el-col :span="12">
+        <el-form-item prop="weightKg" label="体重（kg）">
+          <el-input v-model.number="training.weightKg" type="number" step="0.1" placeholder="如 65" />
+        </el-form-item>
+      </el-col>
+    </el-row>
+    <el-button link type="primary" class="mb-16" :loading="importing" @click="importProfile">从个人资料带入身高和体重</el-button>
+    <el-form-item label="训练目标">
+      <el-select v-model="training.goal">
+        <el-option v-for="goal in ['增强体能', '减脂塑形', '增肌增力', '改善耐力']" :key="goal" :value="goal" />
+      </el-select>
+    </el-form-item>
+    <el-form-item label="训练经验">
+      <el-select v-model="training.experience">
+        <el-option v-for="level in ['刚开始', '有一定基础', '长期训练']" :key="level" :value="level" />
+      </el-select>
+    </el-form-item>
+    <el-row :gutter="12">
+      <el-col :span="12">
+        <el-form-item label="每周训练">
+          <el-select v-model="training.daysPerWeek">
+            <el-option v-for="n in 7" :key="n" :value="n" :label="n + ' 天'" />
+          </el-select>
+        </el-form-item>
+      </el-col>
+      <el-col :span="12">
+        <el-form-item label="每次时长">
+          <el-select v-model="training.minutes">
+            <el-option v-for="n in [15, 20, 30, 40, 45, 60, 75, 90]" :key="n" :value="n" :label="n + ' 分钟'" />
+          </el-select>
+        </el-form-item>
+      </el-col>
+    </el-row>
+    <el-text tag="p" class="privacy">生成计划或提问时，训练资料和近期对话将发往硅基流动。修改不会写回个人资料。</el-text>
+    <el-button type="primary" native-type="submit" class="generate">生成一周训练计划</el-button>
+  </el-form>
 </template>
 
 <style scoped>
-fieldset { min-width:0; padding:0; margin:0; border:0; }
-.row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-label { display:block; margin-top:18px; font-size:13px; font-weight:550; }
-input,select { color:var(--ink); background:white; font-size:14px; font-family:inherit; width:100%; border:1px solid #d5dfdc; border-radius:8px; padding:0 10px; height:40px; margin-top:8px; }
-input:focus,select:focus { outline:2px solid #55a696; outline-offset:1px; }
-.import { background:none; border:none; padding:10px 0 0; color:var(--green); font-size:13px; cursor:pointer; }
-:disabled:not(fieldset) { opacity:.7; cursor:default; }
-p { color:var(--muted); font-size:12px; line-height:1.7; margin:20px 0 12px; }
-.el-button { width:100%; height:42px; font-weight:600; }
+.generate { width:100%; }
+.privacy { line-height:1.6; margin:0 0 14px; }
+.el-form :deep(.el-form-item__error) { position:static; line-height:1.5; }
 </style>

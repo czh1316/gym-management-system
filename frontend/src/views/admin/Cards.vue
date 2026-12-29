@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http, { cleanParams } from '@/api/http'
-import PageHeader from '@/components/PageHeader.vue'
+import { Plus, Refresh } from '@element-plus/icons-vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { formatCurrency } from '@/utils/format'
 import { CARD_STATUS, CARD_TYPE } from '@/utils/constants'
@@ -324,13 +324,6 @@ onMounted(refreshAll)
 
 <template>
   <div class="page">
-    <PageHeader title="会员卡" subtitle="维护会员卡套餐，管理已发行会员卡与冻结解冻">
-      <template #actions>
-        <el-button v-if="activeTab === 'plans'" type="primary" @click="openCreatePlan">新增套餐</el-button>
-        <el-button v-else :loading="cardsLoading" @click="loadCards">刷新</el-button>
-      </template>
-    </PageHeader>
-
     <el-card shadow="never">
       <el-tabs v-model="activeTab">
         <el-tab-pane label="会员卡套餐" name="plans">
@@ -353,33 +346,25 @@ onMounted(refreshAll)
               style="width: 260px"
             />
             <el-button @click="planKeyword = ''">重置</el-button>
-            <el-button :loading="plansLoading" @click="loadPlans">刷新</el-button>
-            <span class="toolbar-tip muted">共 {{ filteredPlans.length }} 个套餐</span>
+            <el-button :icon="Refresh" :loading="plansLoading" @click="loadPlans">刷新</el-button>
+            <span class="spacer" />
+            <el-button type="primary" :icon="Plus" @click="openCreatePlan">新增套餐</el-button>
           </div>
 
           <el-table
             v-loading="plansLoading"
             :data="filteredPlans"
             border
-            stripe
             row-key="id"
             empty-text="暂无套餐数据"
             style="width: 100%"
           >
             <el-table-column type="expand" width="46">
               <template #default="{ row }">
-                <div class="plan-detail">
-                  <div><span class="muted">套餐简介：</span>{{ row.description || '—' }}</div>
-                  <div class="mt-12">
-                    <span class="muted">权益说明：</span>
-                    <template v-if="row.benefits && row.benefits.length">
-                      <div v-for="(benefit, index) in row.benefits" :key="index" class="benefit-line">
-                        {{ index + 1 }}. {{ benefit }}
-                      </div>
-                    </template>
-                    <span v-else>暂无权益说明</span>
-                  </div>
-                </div>
+                <el-descriptions :column="1" class="plan-detail">
+                  <el-descriptions-item label="套餐简介">{{ row.description || '—' }}</el-descriptions-item>
+                  <el-descriptions-item label="权益说明">{{ row.benefits?.join('、') || '—' }}</el-descriptions-item>
+                </el-descriptions>
               </template>
             </el-table-column>
             <el-table-column prop="sortOrder" label="排序" width="56" />
@@ -387,44 +372,45 @@ onMounted(refreshAll)
             <el-table-column label="卡种" width="84">
               <template #default="{ row }">{{ CARD_TYPE[row.cardType] || row.cardType }}</template>
             </el-table-column>
-            <el-table-column label="价格" width="100">
+            <el-table-column label="价格" width="108">
               <template #default="{ row }">{{ formatCurrency(row.price, 2) }}</template>
             </el-table-column>
-            <el-table-column label="有效期" width="82">
+            <el-table-column label="有效期" width="90">
               <template #default="{ row }">{{ row.durationDays }} 天</template>
             </el-table-column>
-            <el-table-column label="次数" width="76">
+            <el-table-column label="次数" width="84">
               <template #default="{ row }">{{ row.cardType === 'SESSION' ? `${row.totalSessions} 次` : '不限' }}</template>
             </el-table-column>
-            <el-table-column label="标签 / 推荐" width="150">
+            <el-table-column label="标签" min-width="152" show-overflow-tooltip>
               <template #default="{ row }">
-                <el-tag v-if="row.tag" size="small" type="info" disable-transitions class="tag-gap">{{ row.tag }}</el-tag>
-                <el-tag v-if="row.recommended" size="small" type="success" disable-transitions>推荐</el-tag>
-                <span v-if="!row.tag && !row.recommended" class="muted">—</span>
+                <el-space v-if="row.tag || row.recommended" :size="6">
+                  <el-tag v-if="row.recommended" type="success">推荐</el-tag>
+                  <span v-if="row.tag">{{ row.tag }}</span>
+                </el-space>
+                <span v-else>—</span>
               </template>
             </el-table-column>
             <el-table-column prop="issuedCount" label="已售" width="62" />
-            <el-table-column label="状态" width="80">
+            <el-table-column label="状态" width="102">
               <template #default="{ row }"><StatusBadge :status="row.status" kind="plan" /></template>
             </el-table-column>
-            <el-table-column label="操作" width="190" fixed="right">
+            <el-table-column label="操作" width="164" fixed="right">
               <template #default="{ row }">
-                <el-button link type="primary" size="small" @click="openEditPlan(row)">编辑</el-button>
+                <el-button link type="primary" @click="openEditPlan(row)">编辑</el-button>
                 <el-button
                   link
                   :type="row.status === 'ACTIVE' ? 'warning' : 'success'"
-                  size="small"
                   @click="togglePlan(row)"
                 >
                   {{ row.status === 'ACTIVE' ? '下架' : '上架' }}
                 </el-button>
-                <el-button link type="danger" size="small" @click="removePlan(row)">删除</el-button>
+                <el-button link type="danger" @click="removePlan(row)">删除</el-button>
               </template>
             </el-table-column>
           </el-table>
         </el-tab-pane>
 
-        <el-tab-pane :label="`已发行会员卡（${cardTotal}）`" name="cards">
+        <el-tab-pane label="已发行会员卡" name="cards">
           <el-alert
             v-if="cardsError"
             class="mb-12"
@@ -450,46 +436,42 @@ onMounted(refreshAll)
             </el-select>
             <el-button type="primary" @click="searchCards">查询</el-button>
             <el-button @click="resetCardQuery">重置</el-button>
+            <span class="spacer" />
+            <el-button :icon="Refresh" :loading="cardsLoading" @click="loadCards">刷新</el-button>
           </div>
 
           <el-table
             v-loading="cardsLoading"
             :data="cardRows"
             border
-            stripe
             empty-text="暂无已发行会员卡"
             style="width: 100%"
           >
-            <el-table-column prop="cardNo" label="卡号" min-width="150" show-overflow-tooltip />
-            <el-table-column label="会员" min-width="120">
-              <template #default="{ row }">
-                <div>{{ row.memberName }}</div>
-                <div class="cell-sub">{{ row.memberNo }}</div>
-              </template>
-            </el-table-column>
+            <el-table-column prop="cardNo" label="卡号" min-width="164" show-overflow-tooltip />
+            <el-table-column prop="memberName" label="会员" min-width="82" show-overflow-tooltip />
+            <el-table-column prop="memberNo" label="会员号" min-width="90" show-overflow-tooltip />
             <el-table-column prop="planName" label="套餐" min-width="110" show-overflow-tooltip />
             <el-table-column label="卡种" width="76">
               <template #default="{ row }">{{ CARD_TYPE[row.cardType] || row.cardType }}</template>
             </el-table-column>
-            <el-table-column label="有效期" min-width="178">
+            <el-table-column label="有效期" min-width="210">
               <template #default="{ row }">{{ row.startDate }} ~ {{ row.endDate }}</template>
             </el-table-column>
-            <el-table-column label="剩余次数" width="82">
+            <el-table-column label="剩余次数" width="98">
               <template #default="{ row }">{{ cardSessionsText(row) }}</template>
             </el-table-column>
-            <el-table-column label="实付金额" width="96">
+            <el-table-column label="实付金额" width="108">
               <template #default="{ row }">{{ formatCurrency(row.paidAmount, 2) }}</template>
             </el-table-column>
-            <el-table-column label="状态" width="82">
+            <el-table-column label="状态" width="102">
               <template #default="{ row }"><StatusBadge :status="row.status" kind="card" /></template>
             </el-table-column>
-            <el-table-column label="操作" width="94" fixed="right">
+            <el-table-column label="操作" width="76" fixed="right">
               <template #default="{ row }">
                 <el-button
                   v-if="row.status === 'ACTIVE' || row.status === 'FROZEN'"
                   link
                   :type="row.status === 'ACTIVE' ? 'warning' : 'success'"
-                  size="small"
                   @click="toggleCardStatus(row)"
                 >
                   {{ row.status === 'ACTIVE' ? '冻结' : '解冻' }}
@@ -503,6 +485,7 @@ onMounted(refreshAll)
             <el-pagination
               background
               layout="total, prev, pager, next"
+              :pager-count="5"
               :total="cardTotal"
               :page-size="cardQuery.pageSize"
               :current-page="cardQuery.page"
@@ -522,12 +505,12 @@ onMounted(refreshAll)
     >
       <el-form ref="planFormRef" :model="planForm" :rules="planRules" label-width="100px">
         <el-row :gutter="16">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="套餐名称" prop="name">
               <el-input v-model="planForm.name" maxlength="100" placeholder="请输入套餐名称" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="卡种类型" prop="cardType">
               <el-radio-group v-model="planForm.cardType" @change="onCardTypeChange">
                 <el-radio value="DURATION">期限卡</el-radio>
@@ -535,7 +518,7 @@ onMounted(refreshAll)
               </el-radio-group>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="套餐价格" prop="price">
               <el-input-number
                 v-model="planForm.price"
@@ -549,7 +532,7 @@ onMounted(refreshAll)
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="有效期天数" prop="durationDays">
               <el-input-number
                 v-model="planForm.durationDays"
@@ -561,7 +544,7 @@ onMounted(refreshAll)
               />
             </el-form-item>
           </el-col>
-          <el-col v-if="planForm.cardType === 'SESSION'" :span="12">
+          <el-col v-if="planForm.cardType === 'SESSION'" :xs="24" :sm="12">
             <el-form-item label="总次数" prop="totalSessions">
               <el-input-number
                 v-model="planForm.totalSessions"
@@ -573,7 +556,7 @@ onMounted(refreshAll)
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="排序" prop="sortOrder">
               <el-input-number
                 v-model="planForm.sortOrder"
@@ -585,12 +568,12 @@ onMounted(refreshAll)
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="标签" prop="tag">
               <el-input v-model="planForm.tag" maxlength="30" placeholder="如：入门首选" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="状态" prop="status">
               <el-select v-model="planForm.status" style="width: 100%">
                 <el-option label="在售" value="ACTIVE" />
@@ -598,7 +581,7 @@ onMounted(refreshAll)
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="设为推荐">
               <el-switch v-model="planForm.recommended" />
             </el-form-item>
@@ -624,7 +607,6 @@ onMounted(refreshAll)
                 maxlength="4000"
                 placeholder="每行一条权益，例如：30 天全馆自由训练"
               />
-              <div class="form-tip">每行填写一条权益，保存后将在套餐列表的展开行中展示</div>
             </el-form-item>
           </el-col>
         </el-row>
@@ -640,26 +622,7 @@ onMounted(refreshAll)
 </template>
 
 <style scoped>
-.toolbar-tip {
-  margin-left: auto;
-  font-size: 12px;
-}
-.tag-gap {
-  margin-right: 6px;
-}
-.cell-sub {
-  margin-top: 2px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: #909399;
-}
 .plan-detail {
-  padding: 4px 16px 4px 48px;
-  font-size: 13px;
-  line-height: 1.8;
-  color: #303133;
-}
-.benefit-line {
-  padding-left: 12px;
+  padding: 8px 16px 0;
 }
 </style>

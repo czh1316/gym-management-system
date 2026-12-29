@@ -32,7 +32,7 @@
 
 | 模块 | 技术 |
 | --- | --- |
-| 前端 | Vue 3、Vite 8、Vue Router 5、Element Plus 2、ECharts 6、Axios、dayjs |
+| 前端 | Vue 3、Vite 8、Vue Router 5、Element Plus 2、Element Plus Icons、Axios、dayjs |
 | 后端 | Java 17、Spring Boot 4.2.0、MyBatis 4.1.0、MySQL 8、Lombok、HttpSession、PBKDF2、可选 Redis（Jedis） |
 | 数据库 | MySQL 8.0，16 张表 |
 
@@ -101,9 +101,9 @@ Jedis 只缓存管理员数据洞察的汇总结果，按日期和天数区分�
 
 ## 界面资源
 
-- 登录与注册分栏、分组导航、搜索快捷键和指标卡片改编自 [TailAdmin Vue](https://github.com/TailAdmin/vue-tailwind-admin-dashboard/tree/a1a5d44d5bf2ff2f3a97b93a44d28882e29547ce)，沿用本项目的 Element Plus 和 CSS。[MIT 许可](frontend/public/licenses/tailadmin.txt)
-- 导航和业务图标取自 [Tabler Icons 3.34.1](https://github.com/tabler/tabler-icons/tree/v3.34.1)，所用图标打包在本地 SVG 文件中。[MIT 许可](frontend/public/licenses/tabler-icons.txt)
-- 训练主题图片由 ChatGPT 内置图片生成工具生成，存放在 `frontend/public/training.png`。界面资源均由本地前端提供。
+- 三端共用浅色导航和顶栏。账户菜单位于右上角，按 `Ctrl + K` 或 `⌘ + K` 可搜索功能。
+- 页面使用 Element Plus 和 `@element-plus/icons-vue`。统计报表使用表格和进度条，手机上可以横向滑动宽表格。
+- 侧栏折叠和搜索快捷键的交互逻辑改编自 [TailAdmin Vue](https://github.com/TailAdmin/vue-tailwind-admin-dashboard/tree/a1a5d44d5bf2ff2f3a97b93a44d28882e29547ce)。[MIT 许可](frontend/public/licenses/tailadmin.txt)
 
 ## 说明
 

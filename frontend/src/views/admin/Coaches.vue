@@ -2,7 +2,7 @@
 import { nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http, { cleanParams } from '@/api/http'
-import PageHeader from '@/components/PageHeader.vue'
+import { ArrowDown, Plus } from '@element-plus/icons-vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { formatCurrency, dayjs } from '@/utils/format'
 
@@ -284,12 +284,6 @@ onMounted(load)
 
 <template>
   <div class="page">
-    <PageHeader title="教练管理" subtitle="维护教练档案与登录账号，管理在职状态和排课资格">
-      <template #actions>
-        <el-button type="primary" @click="openCreate">新增教练</el-button>
-      </template>
-    </PageHeader>
-
     <el-card shadow="never">
       <el-alert
         v-if="loadError"
@@ -314,44 +308,50 @@ onMounted(load)
           <el-option label="在职" value="ACTIVE" />
           <el-option label="已停用" value="INACTIVE" />
         </el-select>
-        <el-button type="primary" @click="search">查询</el-button>
+        <el-button type="primary" plain @click="search">查询</el-button>
         <el-button @click="resetQuery">重置</el-button>
+        <span class="spacer" />
+        <el-button type="primary" :icon="Plus" @click="openCreate">新增教练</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="rows" border stripe empty-text="暂无教练数据" style="width: 100%">
-        <el-table-column prop="coachNo" label="教练编号" width="80" />
-        <el-table-column label="姓名 / 职称" min-width="122">
-          <template #default="{ row }">
-            <div>{{ row.name }}</div>
-            <div class="cell-sub">{{ row.gender }} · {{ row.title }}</div>
-          </template>
-        </el-table-column>
+      <el-table v-loading="loading" :data="rows" border empty-text="暂无教练数据" style="width: 100%">
+        <el-table-column prop="coachNo" label="教练编号" width="88" show-overflow-tooltip />
+        <el-table-column prop="name" label="姓名" min-width="82" show-overflow-tooltip />
+        <el-table-column prop="title" label="职称" min-width="112" show-overflow-tooltip />
         <el-table-column prop="username" label="登录账号" width="96" show-overflow-tooltip />
-        <el-table-column prop="phone" label="手机号" width="112" />
+        <el-table-column prop="phone" label="手机号" min-width="126" show-overflow-tooltip />
         <el-table-column prop="specialty" label="擅长领域" min-width="112" show-overflow-tooltip />
-        <el-table-column label="从业年限" width="76">
+        <el-table-column label="从业年限" width="86">
           <template #default="{ row }">{{ row.yearsExperience }} 年</template>
         </el-table-column>
-        <el-table-column label="课时费" width="92">
+        <el-table-column label="课时费" width="96">
           <template #default="{ row }">{{ formatCurrency(row.hourlyRate, 2) }}</template>
         </el-table-column>
         <el-table-column prop="studentCount" label="学员数" width="70" />
-        <el-table-column label="状态" width="78">
+        <el-table-column label="状态" width="90">
           <template #default="{ row }"><StatusBadge :status="row.status" kind="coach" /></template>
         </el-table-column>
-        <el-table-column label="操作" width="232" fixed="right">
+        <el-table-column label="操作" width="192" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
-            <el-button
-              link
-              :type="row.status === 'ACTIVE' ? 'warning' : 'success'"
-              size="small"
-              @click="toggleStatus(row)"
-            >
-              {{ row.status === 'ACTIVE' ? '停用' : '恢复在职' }}
-            </el-button>
-            <el-button link type="primary" size="small" @click="resetPassword(row)">重置密码</el-button>
-            <el-button link type="danger" size="small" @click="remove(row)">删除</el-button>
+            <el-space :size="10">
+              <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
+              <el-button
+                link
+                :type="row.status === 'ACTIVE' ? 'warning' : 'success'"
+                @click="toggleStatus(row)"
+              >
+                {{ row.status === 'ACTIVE' ? '停用' : '恢复在职' }}
+              </el-button>
+              <el-dropdown trigger="click">
+                <el-button link type="primary">更多<el-icon><ArrowDown /></el-icon></el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item @click="resetPassword(row)">重置密码</el-dropdown-item>
+                    <el-dropdown-item divided @click="remove(row)"><el-text type="danger">删除</el-text></el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </el-space>
           </template>
         </el-table-column>
       </el-table>
@@ -360,6 +360,7 @@ onMounted(load)
         <el-pagination
           background
           layout="total, prev, pager, next"
+          :pager-count="5"
           :total="total"
           :page-size="query.pageSize"
           :current-page="query.page"
@@ -377,12 +378,12 @@ onMounted(load)
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-row :gutter="16">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="姓名" prop="name">
               <el-input v-model="form.name" maxlength="50" placeholder="请输入教练姓名" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="性别" prop="gender">
               <el-radio-group v-model="form.gender">
                 <el-radio value="男">男</el-radio>
@@ -390,27 +391,27 @@ onMounted(load)
               </el-radio-group>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="手机号" prop="phone">
               <el-input v-model="form.phone" maxlength="20" placeholder="请输入手机号" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="邮箱" prop="email">
               <el-input v-model="form.email" maxlength="100" placeholder="选填" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="擅长领域" prop="specialty">
               <el-input v-model="form.specialty" maxlength="100" placeholder="如：瑜伽普拉提 / 力量塑形" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="职称" prop="title">
               <el-input v-model="form.title" maxlength="100" placeholder="如：高级瑜伽导师" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="从业年限" prop="yearsExperience">
               <el-input-number
                 v-model="form.yearsExperience"
@@ -422,7 +423,7 @@ onMounted(load)
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="课时费" prop="hourlyRate">
               <el-input-number
                 v-model="form.hourlyRate"
@@ -435,7 +436,7 @@ onMounted(load)
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="入职日期" prop="hireDate">
               <el-date-picker
                 v-model="form.hireDate"
@@ -447,7 +448,7 @@ onMounted(load)
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="状态" prop="status">
               <el-select v-model="form.status" style="width: 100%">
                 <el-option label="在职" value="ACTIVE" />
@@ -456,24 +457,21 @@ onMounted(load)
             </el-form-item>
           </el-col>
           <template v-if="editingId">
-            <el-col :span="12">
+            <el-col :xs="24" :sm="12">
               <el-form-item label="登录账号">
                 <el-input :model-value="editingUsername" disabled />
-                <div class="form-tip">登录账号创建后不可修改</div>
               </el-form-item>
             </el-col>
           </template>
           <template v-else>
-            <el-col :span="12">
+            <el-col :xs="24" :sm="12">
               <el-form-item label="登录账号" prop="username">
-                <el-input v-model="form.username" maxlength="50" placeholder="留空自动生成（如 coach06）" />
-                <div class="form-tip">留空则由系统自动生成，创建后不可修改</div>
+                <el-input v-model="form.username" maxlength="50" placeholder="留空自动生成，创建后不可改" />
               </el-form-item>
             </el-col>
-            <el-col :span="12">
+            <el-col :xs="24" :sm="12">
               <el-form-item label="登录密码" prop="password">
                 <el-input v-model="form.password" maxlength="50" show-password placeholder="留空默认 123456" />
-                <div class="form-tip">留空默认密码为 123456</div>
               </el-form-item>
             </el-col>
           </template>
@@ -500,12 +498,3 @@ onMounted(load)
     </el-dialog>
   </div>
 </template>
-
-<style scoped>
-.cell-sub {
-  margin-top: 2px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: #909399;
-}
-</style>

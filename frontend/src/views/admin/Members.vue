@@ -1,10 +1,9 @@
 <script setup>
 import { useRoute, useRouter } from 'vue-router'
-import AppIcon from '@/components/AppIcon.vue'
 import { nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http, { cleanParams } from '@/api/http'
-import PageHeader from '@/components/PageHeader.vue'
+import { ArrowDown, Plus } from '@element-plus/icons-vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { formatCurrency, formatDateTime, dayjs } from '@/utils/format'
 import { CARD_TYPE, CHECKIN_TYPE, INTENSITY } from '@/utils/constants'
@@ -309,12 +308,6 @@ onMounted(() => {
 
 <template>
   <div class="page">
-    <PageHeader title="会员管理" subtitle="维护会员档案，管理会员状态、会员卡与登录密码">
-      <template #actions>
-        <el-button type="primary" @click="openCreate"><AppIcon name="plus" :size="17" />新增会员</el-button>
-      </template>
-    </PageHeader>
-
     <el-card shadow="never">
       <el-alert
         v-if="loadError"
@@ -334,63 +327,50 @@ onMounted(() => {
           clearable
           style="width: 260px"
           @keyup.enter="search"
-        >
-          <template #prefix><AppIcon name="search" :size="17" /></template>
-        </el-input>
+        />
         <el-select v-model="query.status" placeholder="全部状态" clearable style="width: 130px">
           <el-option label="正常" value="ACTIVE" />
           <el-option label="已冻结" value="FROZEN" />
         </el-select>
-        <el-button type="primary" @click="search">查询</el-button>
+        <el-button type="primary" plain @click="search">查询</el-button>
         <el-button @click="resetQuery">重置</el-button>
+        <span class="spacer" />
+        <el-button type="primary" :icon="Plus" @click="openCreate">新增会员</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="rows" border stripe empty-text="暂无会员数据" style="width: 100%">
-        <el-table-column label="姓名 / 会员号" min-width="132">
-          <template #default="{ row, $index }">
-            <div class="member-cell">
-              <span class="initial" :class="'initial-' + $index % 4" aria-hidden="true">{{ row.name?.[0] }}</span>
-              <div><strong>{{ row.name }}</strong><div class="cell-sub">{{ row.memberNo }}</div></div>
-            </div>
-          </template>
+      <el-table v-loading="loading" :data="rows" border empty-text="暂无会员数据" style="width: 100%">
+        <el-table-column prop="memberNo" label="会员号" min-width="84" show-overflow-tooltip />
+        <el-table-column prop="name" label="姓名" min-width="84" show-overflow-tooltip />
+        <el-table-column prop="phone" label="手机号" min-width="126" show-overflow-tooltip />
+        <el-table-column label="当前会员卡" min-width="132" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.activeCardName || '无有效卡' }}</template>
         </el-table-column>
-        <el-table-column label="性别 / 年龄" width="94">
-          <template #default="{ row }">{{ row.gender }} / {{ row.age }} 岁</template>
-        </el-table-column>
-        <el-table-column prop="phone" label="手机号" width="116" />
-        <el-table-column label="当前会员卡" min-width="150">
-          <template #default="{ row }">
-            <template v-if="row.activeCardName">
-              <div>{{ row.activeCardName }}</div>
-              <div class="cell-sub">
-                至 {{ row.cardExpireDate || '—' }}
-                <template v-if="row.remainingSessions !== null && row.remainingSessions !== undefined">
-                  · 剩 {{ row.remainingSessions }} 次
-                </template>
-              </div>
-            </template>
-            <span v-else class="muted">无有效卡</span>
-          </template>
+        <el-table-column label="到期日期" width="112">
+          <template #default="{ row }">{{ row.cardExpireDate || '—' }}</template>
         </el-table-column>
         <el-table-column prop="totalCheckins" label="累计打卡" width="84" />
-        <el-table-column label="状态" width="80">
+        <el-table-column label="状态" width="90">
           <template #default="{ row }"><StatusBadge :status="row.status" kind="member" /></template>
         </el-table-column>
-        <el-table-column prop="joinedAt" label="加入日期" width="106" />
-        <el-table-column label="操作" width="232" fixed="right">
+        <el-table-column prop="joinedAt" label="加入日期" width="112" />
+        <el-table-column label="操作" width="164" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="openDetail(row)">详情</el-button>
-            <el-button link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
-            <el-button
-              link
-              :type="row.status === 'ACTIVE' ? 'warning' : 'success'"
-              size="small"
-              @click="toggleStatus(row)"
-            >
-              {{ row.status === 'ACTIVE' ? '冻结' : '解冻' }}
-            </el-button>
-            <el-button link type="primary" size="small" @click="resetPassword(row)">重置密码</el-button>
-            <el-button link type="danger" size="small" @click="remove(row)">删除</el-button>
+            <el-space :size="10">
+              <el-button link type="primary" @click="openDetail(row)">详情</el-button>
+              <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
+              <el-dropdown trigger="click">
+                <el-button link type="primary">更多<el-icon><ArrowDown /></el-icon></el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item @click="toggleStatus(row)">
+                      {{ row.status === 'ACTIVE' ? '冻结' : '解冻' }}
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="resetPassword(row)">重置密码</el-dropdown-item>
+                    <el-dropdown-item divided @click="remove(row)"><el-text type="danger">删除</el-text></el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </el-space>
           </template>
         </el-table-column>
       </el-table>
@@ -399,6 +379,7 @@ onMounted(() => {
         <el-pagination
           background
           layout="total, prev, pager, next"
+          :pager-count="5"
           :total="total"
           :page-size="query.pageSize"
           :current-page="query.page"
@@ -416,12 +397,12 @@ onMounted(() => {
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-row :gutter="16">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="姓名" prop="name">
               <el-input v-model="form.name" maxlength="50" placeholder="请输入会员姓名" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="性别" prop="gender">
               <el-radio-group v-model="form.gender">
                 <el-radio value="男">男</el-radio>
@@ -429,7 +410,7 @@ onMounted(() => {
               </el-radio-group>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="年龄" prop="age">
               <el-input-number
                 v-model="form.age"
@@ -442,12 +423,12 @@ onMounted(() => {
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="手机号" prop="phone">
               <el-input v-model="form.phone" maxlength="20" placeholder="请输入手机号" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="身高（cm）" prop="heightCm">
               <el-input-number
                 v-model="form.heightCm"
@@ -461,7 +442,7 @@ onMounted(() => {
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="体重（kg）" prop="weightKg">
               <el-input-number
                 v-model="form.weightKg"
@@ -475,12 +456,12 @@ onMounted(() => {
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="邮箱" prop="email">
               <el-input v-model="form.email" maxlength="100" placeholder="选填" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="加入日期" prop="joinedAt">
               <el-date-picker
                 v-model="form.joinedAt"
@@ -492,7 +473,7 @@ onMounted(() => {
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="会员状态" prop="status">
               <el-select v-model="form.status" style="width: 100%">
                 <el-option label="正常" value="ACTIVE" />
@@ -500,20 +481,19 @@ onMounted(() => {
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="紧急联系人" prop="emergencyContact">
               <el-input v-model="form.emergencyContact" maxlength="100" placeholder="选填，姓名及电话" />
             </el-form-item>
           </el-col>
-          <el-col v-if="!editingId" :span="12">
+          <el-col v-if="!editingId" :xs="24" :sm="12">
             <el-form-item label="初始密码" prop="initialPassword">
               <el-input
                 v-model="form.initialPassword"
                 maxlength="50"
                 show-password
-                placeholder="默认 123456"
+                placeholder="留空默认 123456"
               />
-              <div class="form-tip">登录账号为系统生成的会员号，留空默认密码 123456</div>
             </el-form-item>
           </el-col>
           <el-col :span="24">
@@ -552,7 +532,7 @@ onMounted(() => {
         </el-alert>
 
         <template v-if="detail">
-          <el-descriptions :column="2" border size="small">
+          <el-descriptions :column="2" border>
             <el-descriptions-item label="会员号">{{ detail.member.memberNo }}</el-descriptions-item>
             <el-descriptions-item label="姓名">{{ detail.member.name }}</el-descriptions-item>
             <el-descriptions-item label="性别 / 年龄">
@@ -582,13 +562,13 @@ onMounted(() => {
           </el-descriptions>
 
           <el-divider content-position="left">会员卡（{{ detail.cards?.length || 0 }}）</el-divider>
-          <el-table :data="detail.cards || []" border stripe size="small" empty-text="暂无会员卡">
+          <el-table :data="detail.cards || []" border empty-text="暂无会员卡">
             <el-table-column prop="cardNo" label="卡号" min-width="124" show-overflow-tooltip />
             <el-table-column prop="planName" label="套餐" min-width="96" show-overflow-tooltip />
-            <el-table-column label="类型" width="68">
+            <el-table-column label="类型" width="76">
               <template #default="{ row }">{{ CARD_TYPE[row.cardType] || row.cardType }}</template>
             </el-table-column>
-            <el-table-column label="有效期" min-width="168">
+            <el-table-column label="有效期" min-width="206">
               <template #default="{ row }">{{ row.startDate }} ~ {{ row.endDate }}</template>
             </el-table-column>
             <el-table-column label="次数" width="70">
@@ -596,27 +576,27 @@ onMounted(() => {
                 {{ row.cardType === 'SESSION' ? `${row.usedSessions ?? 0}/${row.totalSessions}` : '不限' }}
               </template>
             </el-table-column>
-            <el-table-column label="状态" width="82">
+            <el-table-column label="状态" width="90">
               <template #default="{ row }"><StatusBadge :status="row.status" kind="card" /></template>
             </el-table-column>
-            <el-table-column label="实付" width="88">
+            <el-table-column label="实付" width="106">
               <template #default="{ row }">{{ formatCurrency(row.paidAmount, 2) }}</template>
             </el-table-column>
           </el-table>
 
           <el-divider content-position="left">最近打卡（{{ detail.checkins?.length || 0 }}）</el-divider>
-          <el-table :data="detail.checkins || []" border stripe size="small" empty-text="暂无打卡记录">
-            <el-table-column label="打卡时间" width="104">
+          <el-table :data="detail.checkins || []" border empty-text="暂无打卡记录">
+            <el-table-column label="打卡时间" width="116">
               <template #default="{ row }">{{ formatDateTime(row.checkinTime) }}</template>
             </el-table-column>
             <el-table-column prop="venueName" label="场地" min-width="98" show-overflow-tooltip />
-            <el-table-column label="类型" width="78">
+            <el-table-column label="类型" width="90">
               <template #default="{ row }">{{ CHECKIN_TYPE[row.checkinType] || row.checkinType }}</template>
             </el-table-column>
-            <el-table-column label="时长" width="68">
+            <el-table-column label="时长" width="92">
               <template #default="{ row }">{{ row.durationMinutes }} 分钟</template>
             </el-table-column>
-            <el-table-column label="强度" width="64">
+            <el-table-column label="强度" width="76">
               <template #default="{ row }">{{ INTENSITY[row.intensity] || row.intensity }}</template>
             </el-table-column>
             <el-table-column label="使用器械" min-width="140" show-overflow-tooltip>
@@ -625,8 +605,8 @@ onMounted(() => {
           </el-table>
 
           <el-divider content-position="left">最近预约（{{ detail.bookings?.length || 0 }}）</el-divider>
-          <el-table :data="detail.bookings || []" border stripe size="small" empty-text="暂无预约记录">
-            <el-table-column label="预约时间" width="104">
+          <el-table :data="detail.bookings || []" border empty-text="暂无预约记录">
+            <el-table-column label="预约时间" width="116">
               <template #default="{ row }">{{ formatDateTime(row.startTime) }}</template>
             </el-table-column>
             <el-table-column label="类型" width="64">
@@ -634,7 +614,7 @@ onMounted(() => {
             </el-table-column>
             <el-table-column prop="itemName" label="项目" min-width="110" show-overflow-tooltip />
             <el-table-column prop="coachName" label="教练" width="76" show-overflow-tooltip />
-            <el-table-column label="状态" width="80">
+            <el-table-column label="状态" width="90">
               <template #default="{ row }"><StatusBadge :status="row.status" kind="booking" /></template>
             </el-table-column>
           </el-table>
@@ -645,18 +625,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.member-cell { display:flex; gap:9px; align-items:center; }
-.member-cell strong { font-size:14px; color:var(--ink); }
-.initial { flex:none; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-weight:650; background:#dff4e9; color:#0c765f; }
-.initial-1 { background:#eeebfa; color:#5b4ea5; }
-.initial-2 { background:#fbeedc; color:#925114; }
-.initial-3 { background:#e4f0fa; color:#366695; }
-.cell-sub {
-  margin-top: 2px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: #909399;
-}
 .detail-body {
   min-height: 260px;
 }

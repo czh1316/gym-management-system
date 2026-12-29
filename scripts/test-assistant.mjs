@@ -49,9 +49,10 @@ async function conversation(page, admin) {
   } else {
     const generate = page.getByText('生成一周训练计划', { exact: true })
     await generate.click()
+    await page.locator('.context .el-form-item__error').first().waitFor()
     assert.equal(bodies.length, 0)
     await page.getByText('从个人资料带入身高和体重').click()
-    await page.locator('fieldset:not([disabled])').waitFor()
+    await page.locator('.context .el-form .el-input__inner:not([disabled])').first().waitFor()
     await page.getByLabel('身高（cm）').fill('170')
     await page.getByLabel('体重（kg）').fill('65')
     await generate.click()

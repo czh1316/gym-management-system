@@ -3,9 +3,9 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http, { cleanParams } from '@/api/http'
-import PageHeader from '@/components/PageHeader.vue'
+import { Refresh } from '@element-plus/icons-vue'
 import StatusBadge from '@/components/StatusBadge.vue'
-import { formatDateTime, formatFullDateTime, formatTime, dayjs } from '@/utils/format'
+import { formatDateTime, formatFullDateTime, dayjs } from '@/utils/format'
 import { BOOKING_STATUS } from '@/utils/constants'
 
 const TYPE_LABEL = { CLASS: '团课', COACH: '私教' }
@@ -41,11 +41,6 @@ async function load() {
 }
 
 function search() {
-  query.page = 1
-  load()
-}
-
-function onTypeChange() {
   query.page = 1
   load()
 }
@@ -103,12 +98,6 @@ onMounted(load)
 
 <template>
   <div class="page">
-    <PageHeader title="预约管理" subtitle="查看团课与私教预约，按类型、状态、时间范围筛选，取消未来已确认预约">
-      <template #actions>
-        <el-button :loading="loading" @click="load">刷新</el-button>
-      </template>
-    </PageHeader>
-
     <el-card shadow="never">
       <el-alert
         v-if="loadError"
@@ -122,7 +111,7 @@ onMounted(load)
       </el-alert>
 
       <div class="toolbar">
-        <el-radio-group v-model="query.type" @change="onTypeChange">
+        <el-radio-group v-model="query.type" @change="search">
           <el-radio-button value="ALL">全部</el-radio-button>
           <el-radio-button value="CLASS">团课</el-radio-button>
           <el-radio-button value="COACH">私教</el-radio-button>
@@ -144,46 +133,31 @@ onMounted(load)
         />
         <el-button type="primary" @click="search">查询</el-button>
         <el-button @click="resetQuery">重置</el-button>
+        <span class="spacer" />
+        <el-button :icon="Refresh" :loading="loading" @click="load">刷新</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="rows" border stripe empty-text="暂无预约记录" style="width: 100%">
-        <el-table-column prop="bookingNo" label="预约号" min-width="158" show-overflow-tooltip />
-        <el-table-column label="类型" width="76">
-          <template #default="{ row }">
-            <el-tag size="small" :type="row.type === 'CLASS' ? 'primary' : 'info'" disable-transitions>
-              {{ TYPE_LABEL[row.type] || row.type }}
-            </el-tag>
-          </template>
+      <el-table v-loading="loading" :data="rows" border empty-text="暂无预约记录" style="width: 100%">
+        <el-table-column prop="bookingNo" label="预约号" min-width="174" show-overflow-tooltip />
+        <el-table-column label="类型" width="72">
+          <template #default="{ row }">{{ TYPE_LABEL[row.type] || row.type }}</template>
         </el-table-column>
-        <el-table-column label="会员" min-width="106">
-          <template #default="{ row }">
-            <div>{{ row.memberName }}</div>
-            <div class="cell-sub">{{ row.memberNo }}</div>
-          </template>
-        </el-table-column>
-        <el-table-column label="项目" min-width="130" show-overflow-tooltip>
-          <template #default="{ row }">
-            <div>{{ row.itemName }}</div>
-            <div v-if="row.focus || row.category" class="cell-sub">{{ row.focus || row.category }}</div>
-          </template>
-        </el-table-column>
+        <el-table-column prop="memberName" label="会员" min-width="90" show-overflow-tooltip />
+        <el-table-column prop="itemName" label="项目" min-width="130" show-overflow-tooltip />
         <el-table-column prop="coachName" label="教练" width="80" show-overflow-tooltip />
         <el-table-column label="场地" min-width="100" show-overflow-tooltip>
           <template #default="{ row }">{{ row.venueName || '—' }}</template>
         </el-table-column>
-        <el-table-column label="开始时间" width="112">
-          <template #default="{ row }">
-            <div>{{ formatDateTime(row.startTime) }}</div>
-            <div class="cell-sub">至 {{ formatTime(row.endTime) }}</div>
-          </template>
+        <el-table-column label="开始时间" width="160">
+          <template #default="{ row }">{{ formatFullDateTime(row.startTime) }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="82">
+        <el-table-column label="状态" width="90">
           <template #default="{ row }"><StatusBadge :status="row.status" kind="booking" /></template>
         </el-table-column>
-        <el-table-column label="操作" width="128" fixed="right">
+        <el-table-column label="操作" width="114" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="openDetail(row)">详情</el-button>
-            <el-button v-if="canCancel(row)" link type="warning" size="small" @click="cancelBooking(row)">
+            <el-button link type="primary" @click="openDetail(row)">详情</el-button>
+            <el-button v-if="canCancel(row)" link type="warning" @click="cancelBooking(row)">
               取消
             </el-button>
           </template>
@@ -194,6 +168,7 @@ onMounted(load)
         <el-pagination
           background
           layout="total, prev, pager, next"
+          :pager-count="5"
           :total="total"
           :page-size="query.pageSize"
           :current-page="query.page"
@@ -204,10 +179,10 @@ onMounted(load)
 
     <el-dialog v-model="detailVisible" title="预约详情" width="680px">
       <template v-if="detailRow">
-        <el-descriptions :column="2" border size="small">
+        <el-descriptions :column="2" border>
           <el-descriptions-item label="预约号" :span="2">{{ detailRow.bookingNo }}</el-descriptions-item>
           <el-descriptions-item label="预约类型">
-            <el-tag size="small" :type="detailRow.type === 'CLASS' ? 'primary' : 'info'" disable-transitions>
+            <el-tag :type="detailRow.type === 'CLASS' ? 'primary' : 'info'" disable-transitions>
               {{ TYPE_LABEL[detailRow.type] || detailRow.type }}
             </el-tag>
           </el-descriptions-item>
@@ -246,12 +221,3 @@ onMounted(load)
     </el-dialog>
   </div>
 </template>
-
-<style scoped>
-.cell-sub {
-  margin-top: 2px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: #909399;
-}
-</style>

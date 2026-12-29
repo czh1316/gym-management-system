@@ -1,11 +1,9 @@
 <script setup>
-import AppIcon from '@/components/AppIcon.vue'
 import ClassAvailability from './ClassAvailability.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '@/api/http'
-import PageHeader from '@/components/PageHeader.vue'
-import { CLASS_CATEGORIES, courseIcons } from '@/utils/constants'
+import { CLASS_CATEGORIES } from '@/utils/constants'
 import {
   dayjs,
   formatDate,
@@ -134,12 +132,6 @@ onMounted(load)
 
 <template>
   <div class="page">
-    <PageHeader title="课程预约" subtitle="按课程或教练筛选，查看余位和上课时间">
-      <template #actions>
-        <el-segmented v-model="layout" :options="['表格', '卡片']" aria-label="课程视图" size="large" />
-      </template>
-    </PageHeader>
-
     <div v-if="error" class="mb-16">
       <el-alert :title="`加载失败：${error}`" type="error" :closable="false" show-icon />
       <el-button type="primary" class="mt-12" @click="load">重新加载</el-button>
@@ -167,76 +159,59 @@ onMounted(load)
         <el-button type="primary" @click="search">查询</el-button>
         <el-button @click="reset">重置</el-button>
         <span class="spacer"></span>
-        <span class="muted small">共 {{ total }} 节课程</span>
+        <el-segmented v-model="layout" :options="['表格', '卡片']" aria-label="课程视图" />
       </div>
 
       <div v-if="layout === '卡片'" v-loading="loading" class="session-grid">
         <el-empty v-if="!loading && !rows.length" :description="emptyText" />
-        <article v-for="row in rows" :key="row.id" class="session">
-          <div class="session-heading">
-            <div class="session-icon"><AppIcon :name="courseIcons[row.category] || 'barbell'" :size="22" /></div>
-            <div>
-              <h3>{{ row.name }}</h3>
-              <span>{{ row.category }} · {{ durationMinutes(row) }} 分钟</span>
+        <el-card v-for="row in rows" :key="row.id" class="session" shadow="never">
+          <template #header>
+            <div class="card-head">
+              <el-text tag="b">{{ row.name }}</el-text>
+              <ClassAvailability :row="row" />
             </div>
-          </div>
-          <p><AppIcon name="calendar-time" :size="17" />
-            {{ formatDate(row.startTime, 'MM-DD') }} {{ relativeDay(row.startTime) }}　{{ formatTimeRange(row.startTime, row.endTime) }}
-          </p>
-          <p><AppIcon name="map-pin" :size="17" />{{ row.venueName }} · {{ row.coachName }}</p>
-          <div class="session-seats">
-            <ClassAvailability :row="row" />
-            <span>余位 {{ row.availableSeats }} 个</span>
-          </div>
-          <el-progress :percentage="Math.min(100, row.bookedCount / (row.capacity || 1) * 100)" :show-text="false" :stroke-width="5" />
-          <div class="session-actions">
+          </template>
+          <el-descriptions :column="1">
+            <el-descriptions-item label="时间">
+              {{ formatDate(row.startTime, 'MM-DD') }} {{ formatTimeRange(row.startTime, row.endTime) }}
+            </el-descriptions-item>
+            <el-descriptions-item label="教练">{{ row.coachName }}</el-descriptions-item>
+            <el-descriptions-item label="场地">{{ row.venueName }}</el-descriptions-item>
+            <el-descriptions-item>余位 {{ row.availableSeats }} 个</el-descriptions-item>
+          </el-descriptions>
+          <el-space wrap>
             <el-button @click="openDetail(row)">查看详情</el-button>
             <el-button v-if="canBook(row)" type="primary" :loading="bookingId === row.id" @click="book(row)">立即预约</el-button>
-          </div>
-        </article>
+          </el-space>
+        </el-card>
       </div>
       <el-table v-else
         v-loading="loading"
         :data="rows"
         border
-        stripe
         style="width: 100%"
         :empty-text="emptyText"
       >
-        <el-table-column label="课程" min-width="170">
-          <template #default="{ row }">
-            <div>{{ row.name }}</div>
-            <div class="muted small">{{ row.classNo }}</div>
-          </template>
-        </el-table-column>
+        <el-table-column prop="name" label="课程" min-width="170" show-overflow-tooltip />
         <el-table-column prop="category" label="分类" width="110" />
         <el-table-column prop="coachName" label="教练" width="90" />
         <el-table-column prop="venueName" label="场地" min-width="120" />
         <el-table-column label="时间" min-width="200">
-          <template #default="{ row }">
-            <div>{{ formatDate(row.startTime) }} {{ formatTimeRange(row.startTime, row.endTime) }}</div>
-            <div class="muted small">{{ relativeDay(row.startTime) }} · {{ durationMinutes(row) }} 分钟</div>
-          </template>
+          <template #default="{ row }">{{ formatDate(row.startTime) }} {{ formatTimeRange(row.startTime, row.endTime) }}</template>
         </el-table-column>
-        <el-table-column label="名额" width="120">
-          <template #default="{ row }">
-            <div>{{ row.bookedCount }} / {{ row.capacity }}</div>
-            <div class="muted small">余位 {{ row.availableSeats }} 个</div>
-          </template>
-        </el-table-column>
-        <el-table-column label="状态" width="160">
+        <el-table-column prop="availableSeats" label="余位" width="78" />
+        <el-table-column label="状态" width="112">
           <template #default="{ row }">
             <ClassAvailability :row="row" />
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="160" fixed="right">
+        <el-table-column label="操作" width="170" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="openDetail(row)">查看详情</el-button>
+            <el-button link type="primary" @click="openDetail(row)">查看详情</el-button>
             <el-button
               v-if="canBook(row)"
               link
               type="primary"
-              size="small"
               :loading="bookingId === row.id"
               @click="book(row)"
             >
@@ -278,7 +253,7 @@ onMounted(load)
           </el-descriptions-item>
           <el-descriptions-item label="消耗热量">{{ detailRow.calories }} 千卡</el-descriptions-item>
           <el-descriptions-item label="剩余名额">
-            {{ detailRow.bookedCount }} / {{ detailRow.capacity }}（余位 {{ detailRow.availableSeats }} 个）
+            {{ detailRow.availableSeats }} / {{ detailRow.capacity }}
           </el-descriptions-item>
           <el-descriptions-item label="当前状态" :span="2">
             <ClassAvailability :row="detailRow" />
@@ -287,9 +262,7 @@ onMounted(load)
             {{ detailRow.description || '暂无课程描述' }}
           </el-descriptions-item>
           <el-descriptions-item label="注意事项" :span="2">
-            <div>1. 请提前 10 分钟到达场地签到，迟到超过 15 分钟将无法入场。</div>
-            <div>2. 请穿着适合运动的服装与鞋子，根据自身状况适度训练。</div>
-            <div>3. 如无法参加，请尽早在“我的预约”中取消，释放名额。</div>
+            请提前 10 分钟签到，迟到超过 15 分钟无法入场。无法参加时请在“我的预约”中取消。
           </el-descriptions-item>
         </el-descriptions>
       </template>
@@ -311,30 +284,23 @@ onMounted(load)
 </template>
 
 <style scoped>
-.session-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr)); gap:15px; min-height:120px; }
-.session-grid .el-empty { grid-column:1/-1; }
-.session { display:flex; flex-direction:column; padding:18px; border:1px solid var(--rule); border-radius:13px; }
-.session-heading, .session p, .session-actions,.session-seats { display:flex; gap:9px; align-items:center; }
-.session-heading { margin-bottom:16px; }
-.session-icon { flex:none; width:43px; height:43px; border-radius:12px; background:#dff5eb; color:var(--green); display:grid; place-items:center; }
-.session:nth-child(3n+2) .session-icon { color:#a2581e; background:#fdf0de; }
-.session:nth-child(3n) .session-icon { color:#6352af; background:#eeebfc; }
-.session h3 { margin:0 0 3px; font-size:16px; }
-.session-heading span, .session-seats { color:var(--muted); font-size:12px; }
-.session p { margin:0 0 9px; color:#3d514c; font-size:13px; }
-.session p svg { color:#667873; }
-.session-seats { justify-content:space-between; margin-top:auto; padding:6px 0 10px; }
-.session-actions { margin-top:18px; }
-.session-actions .el-button { flex:1; margin:0; }
-@media (max-width:520px) {
-  .session { padding:14px; }
-  .toolbar .spacer { display:none; }
-  .toolbar .muted { margin-left:auto; }
+.session-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+  min-height: 120px;
 }
-
-.small {
-  font-size: 12px;
-  line-height: 1.6;
+.session-grid .el-empty {
+  grid-column: 1 / -1;
 }
-
+.session {
+  min-width: 0;
+}
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 </style>

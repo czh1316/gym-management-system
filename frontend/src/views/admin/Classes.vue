@@ -2,9 +2,9 @@
 import { nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http, { cleanParams } from '@/api/http'
-import PageHeader from '@/components/PageHeader.vue'
+import { Plus } from '@element-plus/icons-vue'
 import StatusBadge from '@/components/StatusBadge.vue'
-import { formatDateTime, toApiDateTime, dayjs } from '@/utils/format'
+import { formatDateTime, formatTime, toApiDateTime, dayjs } from '@/utils/format'
 import { CLASS_CATEGORIES, DIFFICULTIES } from '@/utils/constants'
 
 const rows = ref([])
@@ -93,6 +93,11 @@ async function load() {
   }
 }
 
+function classTime({ startTime, endTime }) {
+  const end = dayjs(startTime).isSame(endTime, 'day') ? formatTime(endTime) : formatDateTime(endTime)
+  return `${formatDateTime(startTime)} – ${end}`
+}
+
 function search() {
   query.page = 1
   load()
@@ -101,11 +106,6 @@ function search() {
 function resetQuery() {
   query.keyword = ''
   query.scope = 'all'
-  query.page = 1
-  load()
-}
-
-function onScopeChange() {
   query.page = 1
   load()
 }
@@ -277,12 +277,6 @@ onMounted(load)
 
 <template>
   <div class="page">
-    <PageHeader title="健身项目" subtitle="维护团课排期，支持新增、编辑、取消课程与删除无预约课程">
-      <template #actions>
-        <el-button type="primary" @click="openCreate">新增课程</el-button>
-      </template>
-    </PageHeader>
-
     <el-card shadow="never">
       <el-alert
         v-if="loadError"
@@ -296,7 +290,7 @@ onMounted(load)
       </el-alert>
 
       <div class="toolbar">
-        <el-radio-group v-model="query.scope" @change="onScopeChange">
+        <el-radio-group v-model="query.scope" @change="search">
           <el-radio-button value="all">全部</el-radio-button>
           <el-radio-button value="upcoming">即将开课</el-radio-button>
           <el-radio-button value="history">历史课程</el-radio-button>
@@ -308,45 +302,38 @@ onMounted(load)
           style="width: 250px"
           @keyup.enter="search"
         />
-        <el-button type="primary" @click="search">查询</el-button>
+        <el-button type="primary" plain @click="search">查询</el-button>
         <el-button @click="resetQuery">重置</el-button>
+        <span class="spacer" />
+        <el-button type="primary" :icon="Plus" @click="openCreate">新增课程</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="rows" border stripe empty-text="暂无课程数据" style="width: 100%">
+      <el-table v-loading="loading" :data="rows" border empty-text="暂无课程数据" style="width: 100%">
         <el-table-column prop="classNo" label="课程编号" width="84" />
-        <el-table-column label="课程名称" min-width="140">
-          <template #default="{ row }">
-            <div>{{ row.name }}</div>
-            <div class="cell-sub">{{ row.category }} · {{ row.difficulty }}</div>
-          </template>
-        </el-table-column>
+        <el-table-column prop="name" label="课程名称" min-width="126" show-overflow-tooltip />
+        <el-table-column prop="category" label="分类" min-width="100" show-overflow-tooltip />
+        <el-table-column prop="difficulty" label="难度" width="64" />
         <el-table-column prop="coachName" label="教练" width="80" show-overflow-tooltip />
         <el-table-column prop="venueName" label="场地" min-width="100" show-overflow-tooltip />
-        <el-table-column label="上课时间" width="116">
-          <template #default="{ row }">
-            <div>{{ formatDateTime(row.startTime) }}</div>
-            <div class="cell-sub">至 {{ formatDateTime(row.endTime) }}</div>
-          </template>
+        <el-table-column label="上课时间" min-width="174" show-overflow-tooltip>
+          <template #default="{ row }">{{ classTime(row) }}</template>
         </el-table-column>
-        <el-table-column label="已约 / 容量" width="96">
-          <template #default="{ row }">
-            <div>{{ row.bookedCount }} / {{ row.capacity }}</div>
-            <div class="cell-sub">余 {{ row.availableSeats }} 位</div>
-          </template>
+        <el-table-column label="已约 / 容量" width="98">
+          <template #default="{ row }">{{ row.bookedCount }} / {{ row.capacity }}</template>
         </el-table-column>
-        <el-table-column label="消耗热量" width="82">
+        <el-table-column label="消耗热量" width="94">
           <template #default="{ row }">{{ row.calories }} 千卡</template>
         </el-table-column>
-        <el-table-column label="状态" width="82">
+        <el-table-column label="状态" width="90">
           <template #default="{ row }"><StatusBadge :status="row.status" kind="class" /></template>
         </el-table-column>
         <el-table-column label="操作" width="164" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="isEditable(row)" link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
-            <el-button v-if="isCancellable(row)" link type="warning" size="small" @click="cancelClass(row)">
+            <el-button v-if="isEditable(row)" link type="primary" @click="openEdit(row)">编辑</el-button>
+            <el-button v-if="isCancellable(row)" link type="warning" @click="cancelClass(row)">
               取消
             </el-button>
-            <el-button v-if="row.bookedCount === 0" link type="danger" size="small" @click="removeClass(row)">
+            <el-button v-if="row.bookedCount === 0" link type="danger" @click="removeClass(row)">
               删除
             </el-button>
             <span v-if="!isEditable(row) && row.bookedCount > 0" class="muted">—</span>
@@ -358,6 +345,7 @@ onMounted(load)
         <el-pagination
           background
           layout="total, prev, pager, next"
+          :pager-count="5"
           :total="total"
           :page-size="query.pageSize"
           :current-page="query.page"
@@ -385,19 +373,19 @@ onMounted(load)
       </el-alert>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-row :gutter="16">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="课程名称" prop="name">
               <el-input v-model="form.name" maxlength="100" placeholder="请输入课程名称" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="课程分类" prop="category">
               <el-select v-model="form.category" placeholder="请选择课程分类" style="width: 100%">
                 <el-option v-for="item in CLASS_CATEGORIES" :key="item" :label="item" :value="item" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="授课教练" prop="coachId">
               <el-select
                 v-model="form.coachId"
@@ -413,10 +401,9 @@ onMounted(load)
                   :disabled="coach.disabled"
                 />
               </el-select>
-              <div class="form-tip">仅在职教练可排课</div>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="上课场地" prop="venueId">
               <el-select
                 v-model="form.venueId"
@@ -432,10 +419,9 @@ onMounted(load)
                   :disabled="venue.disabled"
                 />
               </el-select>
-              <div class="form-tip">仅状态为可用的场地可排课</div>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="上课时间" prop="startTime">
               <el-date-picker
                 v-model="form.startTime"
@@ -448,7 +434,7 @@ onMounted(load)
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="下课时间" prop="endTime">
               <el-date-picker
                 v-model="form.endTime"
@@ -460,7 +446,7 @@ onMounted(load)
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="课程容量" prop="capacity">
               <el-input-number
                 v-model="form.capacity"
@@ -472,8 +458,8 @@ onMounted(load)
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
-            <el-form-item label="消耗热量" prop="calories">
+          <el-col :xs="24" :sm="12">
+            <el-form-item label="热量（千卡）" prop="calories">
               <el-input-number
                 v-model="form.calories"
                 :min="0"
@@ -483,10 +469,9 @@ onMounted(load)
                 controls-position="right"
                 style="width: 100%"
               />
-              <div class="form-tip">单位：千卡</div>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="课程难度" prop="difficulty">
               <el-select v-model="form.difficulty" placeholder="请选择课程难度" style="width: 100%">
                 <el-option v-for="item in DIFFICULTIES" :key="item" :label="item" :value="item" />
@@ -516,12 +501,3 @@ onMounted(load)
     </el-dialog>
   </div>
 </template>
-
-<style scoped>
-.cell-sub {
-  margin-top: 2px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: #909399;
-}
-</style>

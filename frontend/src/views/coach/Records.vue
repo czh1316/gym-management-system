@@ -3,7 +3,6 @@ import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '@/api/http'
-import PageHeader from '@/components/PageHeader.vue'
 import { INTENSITY } from '@/utils/constants'
 import { dayjs, toApiDate } from '@/utils/format'
 
@@ -196,15 +195,6 @@ onMounted(() => {
 
 <template>
   <div class="page">
-    <PageHeader
-      title="训练记录"
-      subtitle="为学员新增训练记录、查看历史训练反馈，可删除本人创建的记录"
-    >
-      <template #actions>
-        <el-button type="primary" @click="openCreate()">新增训练记录</el-button>
-      </template>
-    </PageHeader>
-
     <div v-if="error" class="mb-16">
       <el-alert :title="`加载失败：${error}`" type="error" :closable="false" show-icon />
       <el-button type="primary" class="mt-12" @click="loadRecords">重新加载</el-button>
@@ -231,23 +221,18 @@ onMounted(() => {
         <el-button type="primary" @click="search">查询</el-button>
         <el-button @click="reset">重置</el-button>
         <span class="spacer"></span>
-        <span class="muted small">共 {{ total }} 条训练记录</span>
+        <el-button type="primary" @click="openCreate()">新增训练记录</el-button>
       </div>
 
       <el-table
         v-loading="loading"
         :data="rows"
         border
-        stripe
         style="width: 100%"
         :empty-text="emptyText"
       >
-        <el-table-column label="学员" min-width="130">
-          <template #default="{ row }">
-            <div>{{ row.memberName }}</div>
-            <div class="muted small">{{ row.memberNo }}</div>
-          </template>
-        </el-table-column>
+        <el-table-column prop="memberNo" label="会员号" width="110" />
+        <el-table-column prop="memberName" label="学员" min-width="110" show-overflow-tooltip />
         <el-table-column prop="recordDate" label="日期" width="110" />
         <el-table-column prop="trainingContent" label="训练内容" min-width="200" show-overflow-tooltip />
         <el-table-column label="时长" width="90">
@@ -255,7 +240,7 @@ onMounted(() => {
         </el-table-column>
         <el-table-column label="强度" width="90">
           <template #default="{ row }">
-            <el-tag :type="row.intensity === 'LOW' ? 'success' : row.intensity === 'HIGH' ? 'danger' : 'warning'" size="small">
+            <el-tag :type="row.intensity === 'LOW' ? 'success' : row.intensity === 'HIGH' ? 'danger' : 'warning'">
               {{ INTENSITY[row.intensity] || row.intensity }}
             </el-tag>
           </template>
@@ -268,7 +253,6 @@ onMounted(() => {
             <el-button
               link
               type="danger"
-              size="small"
               :loading="deletingId === row.id"
               @click="removeRecord(row)"
             >
@@ -318,7 +302,7 @@ onMounted(() => {
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="训练日期" prop="recordDate">
               <el-date-picker
                 v-model="recordForm.recordDate"
@@ -331,7 +315,7 @@ onMounted(() => {
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="训练时长" prop="durationMinutes">
               <el-input-number
                 v-model="recordForm.durationMinutes"
@@ -384,10 +368,3 @@ onMounted(() => {
     </el-dialog>
   </div>
 </template>
-
-<style scoped>
-.small {
-  font-size: 12px;
-  line-height: 1.6;
-}
-</style>

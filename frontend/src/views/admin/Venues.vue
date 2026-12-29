@@ -2,7 +2,7 @@
 import { nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http, { cleanParams } from '@/api/http'
-import PageHeader from '@/components/PageHeader.vue'
+import { Plus } from '@element-plus/icons-vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { VENUE_TYPES } from '@/utils/constants'
 
@@ -227,12 +227,6 @@ onMounted(load)
 
 <template>
   <div class="page">
-    <PageHeader title="场地管理" subtitle="维护场馆场地档案，管理开放时间、容量、状态与排课可用性">
-      <template #actions>
-        <el-button type="primary" @click="openCreate">新增场地</el-button>
-      </template>
-    </PageHeader>
-
     <el-card shadow="never">
       <el-alert
         v-if="loadError"
@@ -258,21 +252,23 @@ onMounted(load)
           <el-option label="维护中" value="MAINTENANCE" />
           <el-option label="已停用" value="INACTIVE" />
         </el-select>
-        <el-button type="primary" @click="search">查询</el-button>
+        <el-button type="primary" plain @click="search">查询</el-button>
         <el-button @click="resetQuery">重置</el-button>
+        <span class="spacer" />
+        <el-button type="primary" :icon="Plus" @click="openCreate">新增场地</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="rows" border stripe empty-text="暂无场地数据" style="width: 100%">
+      <el-table v-loading="loading" :data="rows" border empty-text="暂无场地数据" style="width: 100%">
         <el-table-column prop="name" label="场地名称" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="type" label="类型" width="90" />
+        <el-table-column prop="type" label="类型" width="94" />
         <el-table-column prop="location" label="位置" min-width="100" show-overflow-tooltip />
-        <el-table-column label="容量" width="72">
+        <el-table-column label="容量" width="86">
           <template #default="{ row }">{{ row.capacity }} 人</template>
         </el-table-column>
-        <el-table-column label="开放时间" width="116">
+        <el-table-column label="开放时间" width="130">
           <template #default="{ row }">{{ timeText(row.openTime) }} - {{ timeText(row.closeTime) }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="82">
+        <el-table-column label="状态" width="90">
           <template #default="{ row }"><StatusBadge :status="row.status" kind="venue" /></template>
         </el-table-column>
         <el-table-column label="未来课程" width="84">
@@ -281,18 +277,17 @@ onMounted(load)
         <el-table-column label="器械数" width="76">
           <template #default="{ row }">{{ row.equipmentCount }} 件</template>
         </el-table-column>
-        <el-table-column label="操作" width="220" fixed="right">
+        <el-table-column label="操作" width="190" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
+            <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
             <el-button
               link
               :type="row.status === 'ACTIVE' ? 'warning' : 'success'"
-              size="small"
               @click="toggleVenueStatus(row)"
             >
               {{ row.status === 'ACTIVE' ? '设为维护' : '恢复可用' }}
             </el-button>
-            <el-button link type="danger" size="small" @click="removeVenue(row)">删除</el-button>
+            <el-button link type="danger" @click="removeVenue(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -301,6 +296,7 @@ onMounted(load)
         <el-pagination
           background
           layout="total, prev, pager, next"
+          :pager-count="5"
           :total="total"
           :page-size="query.pageSize"
           :current-page="query.page"
@@ -318,24 +314,24 @@ onMounted(load)
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-row :gutter="16">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="场地名称" prop="name">
               <el-input v-model="form.name" maxlength="100" placeholder="请输入场地名称" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="场地类型" prop="type">
               <el-select v-model="form.type" placeholder="请选择场地类型" style="width: 100%">
                 <el-option v-for="item in VENUE_TYPES" :key="item" :label="item" :value="item" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="场地位置" prop="location">
               <el-input v-model="form.location" maxlength="100" placeholder="如：1F 东侧" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="场地容量" prop="capacity">
               <el-input-number
                 v-model="form.capacity"
@@ -347,7 +343,7 @@ onMounted(load)
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="开放时间" prop="openTime">
               <el-time-picker
                 v-model="form.openTime"
@@ -360,7 +356,7 @@ onMounted(load)
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="关闭时间" prop="closeTime">
               <el-time-picker
                 v-model="form.closeTime"
@@ -372,15 +368,17 @@ onMounted(load)
               />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12">
             <el-form-item label="场地状态" prop="status">
               <el-select v-model="form.status" placeholder="请选择状态" style="width: 100%">
                 <el-option label="可用" value="ACTIVE" />
                 <el-option label="维护中" value="MAINTENANCE" />
                 <el-option label="已停用" value="INACTIVE" />
               </el-select>
-              <div class="form-tip">设为维护中或停用前，请先调整该场地的未来排期课程</div>
             </el-form-item>
+          </el-col>
+          <el-col v-if="editingId && form.status !== 'ACTIVE'" :span="24">
+            <el-alert class="mb-16" type="warning" :closable="false" show-icon title="维护或停用前，请先调整该场地的后续课程。" />
           </el-col>
           <el-col :span="24">
             <el-form-item label="场地简介" prop="description">

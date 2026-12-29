@@ -2,12 +2,10 @@
 import { nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '@/api/http'
-import PageHeader from '@/components/PageHeader.vue'
 import {
   dayjs,
   formatDate,
   formatTimeRange,
-  relativeDay,
   toApiDateTime,
 } from '@/utils/format'
 
@@ -185,16 +183,6 @@ onMounted(loadSlots)
 
 <template>
   <div class="page">
-    <PageHeader
-      title="可约时间"
-      subtitle="管理我的可预约私教时段；仅未开始且未被预约的时段可以删除"
-    >
-      <template #actions>
-        <el-button @click="loadSlots">刷新</el-button>
-        <el-button type="primary" @click="openCreate">新增可约时段</el-button>
-      </template>
-    </PageHeader>
-
     <div v-if="error" class="mb-16">
       <el-alert :title="`加载失败：${error}`" type="error" :closable="false" show-icon />
       <el-button type="primary" class="mt-12" @click="loadSlots">重新加载</el-button>
@@ -207,32 +195,29 @@ onMounted(loadSlots)
           <el-radio-button value="all">全部</el-radio-button>
         </el-radio-group>
         <span class="spacer"></span>
-        <span class="muted small">共 {{ rows.length }} 个时段</span>
+        <el-button type="primary" @click="openCreate">新增可约时段</el-button>
+        <el-button @click="loadSlots">刷新</el-button>
       </div>
 
       <el-table
         v-loading="loading"
         :data="rows"
         border
-        stripe
         style="width: 100%"
-        :empty-text="scope === 'upcoming' ? '暂无可约时段，点击右上角“新增可约时段”添加' : '暂无时段记录'"
+        :empty-text="scope === 'upcoming' ? '暂无可约时段' : '暂无时段记录'"
       >
         <el-table-column label="日期" width="150">
-          <template #default="{ row }">
-            <div>{{ formatDate(row.startTime) }}</div>
-            <div class="muted small">{{ relativeDay(row.startTime) }}</div>
-          </template>
+          <template #default="{ row }">{{ formatDate(row.startTime) }}</template>
         </el-table-column>
-        <el-table-column label="时间" width="160">
-          <template #default="{ row }">
-            <div>{{ formatTimeRange(row.startTime, row.endTime) }}</div>
-            <div class="muted small">{{ slotMinutes(row) }} 分钟</div>
-          </template>
+        <el-table-column label="时间" width="150">
+          <template #default="{ row }">{{ formatTimeRange(row.startTime, row.endTime) }}</template>
+        </el-table-column>
+        <el-table-column label="时长" width="100">
+          <template #default="{ row }">{{ slotMinutes(row) }} 分钟</template>
         </el-table-column>
         <el-table-column label="状态" width="90">
           <template #default="{ row }">
-            <el-tag :type="slotStatus(row).type" size="small">{{ slotStatus(row).label }}</el-tag>
+            <el-tag :type="slotStatus(row).type">{{ slotStatus(row).label }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="学员" width="110">
@@ -247,7 +232,6 @@ onMounted(loadSlots)
               v-if="canDelete(row)"
               link
               type="danger"
-              size="small"
               :loading="deletingId === row.id"
               @click="removeSlot(row)"
             >
@@ -257,10 +241,6 @@ onMounted(loadSlots)
           </template>
         </el-table-column>
       </el-table>
-
-      <div class="form-tip">
-        已预约或已开始的时段不显示删除按钮；如遇冲突无法新增，请调整起止时间后重试。
-      </div>
     </el-card>
 
     <el-dialog
@@ -303,9 +283,6 @@ onMounted(loadSlots)
           />
         </el-form-item>
       </el-form>
-      <div class="form-tip">
-        时段开始时间需晚于当前时间，时长 30–240 分钟；请避开已有课程与其他可约时段，若冲突服务端会给出提示。
-      </div>
       <template #footer>
         <div class="dialog-footer">
           <el-button :disabled="createSubmitting" @click="createVisible = false">取消</el-button>
@@ -315,10 +292,3 @@ onMounted(loadSlots)
     </el-dialog>
   </div>
 </template>
-
-<style scoped>
-.small {
-  font-size: 12px;
-  line-height: 1.6;
-}
-</style>

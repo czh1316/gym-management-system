@@ -2,7 +2,6 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '@/api/http'
-import PageHeader from '@/components/PageHeader.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { CARD_TYPE, PAYMENT_METHOD, PAYMENT_STATUS } from '@/utils/constants'
 import { formatCurrency, formatFullDateTime } from '@/utils/format'
@@ -53,21 +52,17 @@ async function loadBase() {
 }
 
 // ---------- 待支付订单 ----------
-const pending = ref([])
-const pendingLoading = ref(false)
+const pendingCount = ref(0)
 
 async function loadPending() {
-  pendingLoading.value = true
   try {
     const result = await http.get('/api/member/payments', {
-      params: { status: 'PENDING', page: 1, pageSize: 50 },
+      params: { status: 'PENDING', page: 1, pageSize: 1 },
       silent: true,
     })
-    pending.value = result?.items || []
+    pendingCount.value = result?.total || 0
   } catch {
-    pending.value = []
-  } finally {
-    pendingLoading.value = false
+    pendingCount.value = 0
   }
 }
 
@@ -76,7 +71,7 @@ const payments = ref([])
 const paymentTotal = ref(0)
 const paymentsLoading = ref(true)
 const paymentsError = ref('')
-const query = reactive({ status: '', page: 1, pageSize: 10 })
+const query = reactive({ status: 'ALL', page: 1, pageSize: 10 })
 
 async function loadPayments() {
   paymentsLoading.value = true
@@ -84,7 +79,7 @@ async function loadPayments() {
   try {
     const result = await http.get('/api/member/payments', {
       params: {
-        status: query.status || undefined,
+        status: query.status === 'ALL' ? undefined : query.status,
         page: query.page,
         pageSize: query.pageSize,
       },
@@ -99,12 +94,6 @@ async function loadPayments() {
 }
 
 function searchPayments() {
-  query.page = 1
-  loadPayments()
-}
-
-function resetPayments() {
-  query.status = ''
   query.page = 1
   loadPayments()
 }
@@ -206,14 +195,8 @@ async function cancelOrder(order) {
 }
 
 function planDuration(row) {
-  if (row.cardType === 'SESSION') {
-    return `${row.durationDays} 天内 ${row.totalSessions} 次`
-  }
-  return `${row.durationDays} 天`
-}
-
-function planTimes(row) {
-  return row.cardType === 'SESSION' ? `${row.totalSessions} 次` : '不限次'
+  const times = row.cardType === 'SESSION' ? row.totalSessions + ' 次' : '不限次'
+  return row.durationDays + ' 天 · ' + times
 }
 
 function init() {
@@ -227,8 +210,6 @@ onMounted(init)
 
 <template>
   <div class="page">
-    <PageHeader title="会员卡" subtitle="查看我的会员卡、选购套餐并完成模拟支付" />
-
     <div v-if="cardsError || plansError" class="mb-16">
       <el-alert
         :title="`加载失败：${cardsError || plansError}`"
@@ -239,18 +220,11 @@ onMounted(init)
       <el-button type="primary" class="mt-12" @click="loadBase">重新加载</el-button>
     </div>
 
-    <el-card shadow="never" class="mb-16">
-      <template #header>
-        <div class="card-head">
-          <span>我的会员卡</span>
-          <span class="muted small">共 {{ cards.length }} 张</span>
-        </div>
-      </template>
+    <el-card shadow="never" class="mb-16" header="我的会员卡">
       <el-table
         v-loading="cardsLoading"
         :data="cards"
         border
-        stripe
         style="width: 100%"
         empty-text="暂无会员卡，可在下方选购套餐"
       >
@@ -281,144 +255,64 @@ onMounted(init)
       </el-table>
     </el-card>
 
-    <el-card shadow="never" class="mb-16">
-      <template #header>
-        <div class="card-head">
-          <span>会员卡套餐</span>
-          <span class="muted small">共 {{ plans.length }} 个在售套餐</span>
-        </div>
-      </template>
+    <el-card shadow="never" class="mb-16" header="会员卡套餐">
       <el-table
         v-loading="plansLoading"
         :data="plans"
         border
-        stripe
         style="width: 100%"
         empty-text="暂无可购买的会员卡套餐"
       >
-        <el-table-column label="名称" min-width="200">
-          <template #default="{ row }">
-            <div>{{ row.name }}</div>
-            <div v-if="row.description" class="muted small">{{ row.description }}</div>
-          </template>
-        </el-table-column>
+        <el-table-column prop="name" label="名称" min-width="135" show-overflow-tooltip />
         <el-table-column label="类型" width="90">
           <template #default="{ row }">{{ CARD_TYPE[row.cardType] || row.cardType }}</template>
         </el-table-column>
         <el-table-column label="价格" width="110">
           <template #default="{ row }">{{ formatCurrency(row.price, 2) }}</template>
         </el-table-column>
-        <el-table-column label="有效期" min-width="140">
-          <template #default="{ row }">
-            <div>{{ row.durationDays }} 天</div>
-            <div class="muted small">{{ planTimes(row) }}</div>
-          </template>
+        <el-table-column label="有效期与次数" min-width="155">
+          <template #default="{ row }">{{ planDuration(row) }}</template>
         </el-table-column>
-        <el-table-column label="权益" min-width="260">
-          <template #default="{ row }">
-            <template v-if="row.benefits && row.benefits.length">
-              <div v-for="(benefit, index) in row.benefits" :key="index" class="small">
-                {{ benefit }}
-              </div>
-            </template>
-            <span v-else class="muted">—</span>
-          </template>
+        <el-table-column label="权益" min-width="210" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.benefits?.join('、') || '—' }}</template>
         </el-table-column>
         <el-table-column label="标签" width="140">
           <template #default="{ row }">
-            <div class="tag-row">
-              <el-tag v-if="row.recommended" type="danger" size="small">推荐</el-tag>
-              <el-tag v-if="row.tag" type="info" size="small">{{ row.tag }}</el-tag>
+            <el-space wrap>
+              <el-tag v-if="row.recommended" type="danger">推荐</el-tag>
+              <el-tag v-if="row.tag" type="info">{{ row.tag }}</el-tag>
               <span v-if="!row.recommended && !row.tag" class="muted">—</span>
-            </div>
+            </el-space>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="90" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" @click="openPurchase(row)">购买</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      <div class="form-tip">
-        购买流程：确认套餐 → 创建待支付订单 → 收银台选择支付方式 → 模拟支付成功并自动开卡。
-      </div>
-    </el-card>
-
-    <el-card v-if="pending.length" v-loading="pendingLoading" shadow="never" class="mb-16">
-      <template #header>
-        <div class="card-head">
-          <span>待支付订单</span>
-          <span class="muted small">共 {{ pending.length }} 笔，可继续支付或取消</span>
-        </div>
-      </template>
-      <el-table :data="pending" border stripe style="width: 100%" empty-text="暂无待支付订单">
-        <el-table-column prop="orderNo" label="订单号" min-width="190" />
-        <el-table-column prop="planName" label="套餐" min-width="120" />
-        <el-table-column label="金额" width="110">
-          <template #default="{ row }">{{ formatCurrency(row.amount, 2) }}</template>
-        </el-table-column>
-        <el-table-column label="创建时间" min-width="160">
-          <template #default="{ row }">{{ formatFullDateTime(row.createdAt) }}</template>
-        </el-table-column>
-        <el-table-column label="状态" width="100">
-          <template #default="{ row }">
-            <StatusBadge kind="payment" :status="row.status" />
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="170" fixed="right">
-          <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="openCashier(row)">继续支付</el-button>
-            <el-button
-              link
-              type="danger"
-              size="small"
-              :loading="cancellingId === row.id"
-              @click="cancelOrder(row)"
-            >
-              取消订单
-            </el-button>
+            <el-button type="primary" @click="openPurchase(row)">购买</el-button>
           </template>
         </el-table-column>
       </el-table>
     </el-card>
 
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-head">
-          <span>支付记录</span>
-          <span class="muted small">共 {{ paymentTotal }} 条</span>
-        </div>
-      </template>
-
-      <div class="toolbar">
-        <el-select
-          v-model="query.status"
-          placeholder="全部状态"
-          clearable
-          style="width: 140px"
-          @change="searchPayments"
-        >
-          <el-option
-            v-for="item in paymentStatusOptions"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
-          />
-        </el-select>
-        <el-button type="primary" @click="searchPayments">查询</el-button>
-        <el-button @click="resetPayments">重置</el-button>
-      </div>
+    <el-card shadow="never" header="支付记录">
+      <el-tabs v-model="query.status" @tab-change="searchPayments">
+        <el-tab-pane label="全部" name="ALL" />
+        <el-tab-pane
+          v-for="item in paymentStatusOptions"
+          :key="item.value"
+          :label="item.value === 'PENDING' && pendingCount ? item.label + '（' + pendingCount + '）' : item.label"
+          :name="item.value"
+        />
+      </el-tabs>
 
       <div v-if="paymentsError" class="mb-12">
         <el-alert :title="`支付记录加载失败：${paymentsError}`" type="error" :closable="false" show-icon />
-        <el-button type="primary" size="small" class="mt-12" @click="loadPayments">重试</el-button>
+        <el-button type="primary" class="mt-12" @click="loadPayments">重试</el-button>
       </div>
 
       <el-table
         v-loading="paymentsLoading"
         :data="payments"
         border
-        stripe
         style="width: 100%"
         empty-text="暂无支付记录"
       >
@@ -445,14 +339,13 @@ onMounted(init)
             {{ row.paidAt ? formatFullDateTime(row.paidAt) : '—' }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="170" fixed="right">
+        <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
             <template v-if="row.status === 'PENDING'">
-              <el-button link type="primary" size="small" @click="openCashier(row)">继续支付</el-button>
+              <el-button link type="primary" @click="openCashier(row)">继续支付</el-button>
               <el-button
                 link
                 type="danger"
-                size="small"
                 :loading="cancellingId === row.id"
                 @click="cancelOrder(row)"
               >
@@ -490,7 +383,7 @@ onMounted(init)
           :closable="false"
           show-icon
           class="mb-16"
-          title="确认套餐后将生成一笔待支付订单，请在收银台完成模拟支付。"
+          title="确认后生成待支付订单，可在收银台模拟支付。"
         />
         <el-descriptions :column="2" border>
           <el-descriptions-item label="套餐名称">{{ purchasePlan.name }}</el-descriptions-item>
@@ -503,14 +396,11 @@ onMounted(init)
           <el-descriptions-item label="有效期">
             {{ planDuration(purchasePlan) }}
           </el-descriptions-item>
-          <el-descriptions-item label="套餐标签" :span="2">
-            <template v-if="purchasePlan.recommended || purchasePlan.tag">
-              <el-tag v-if="purchasePlan.recommended" type="danger" size="small">推荐</el-tag>
-              <el-tag v-if="purchasePlan.tag" type="info" size="small" class="ml-8">
-                {{ purchasePlan.tag }}
-              </el-tag>
-            </template>
-            <span v-else class="muted">—</span>
+          <el-descriptions-item v-if="purchasePlan.recommended || purchasePlan.tag" label="套餐标签" :span="2">
+            <el-space wrap>
+              <el-tag v-if="purchasePlan.recommended" type="danger">推荐</el-tag>
+              <el-tag v-if="purchasePlan.tag" type="info">{{ purchasePlan.tag }}</el-tag>
+            </el-space>
           </el-descriptions-item>
           <el-descriptions-item label="套餐权益" :span="2">
             <template v-if="purchasePlan.benefits && purchasePlan.benefits.length">
@@ -520,8 +410,8 @@ onMounted(init)
             </template>
             <span v-else class="muted">—</span>
           </el-descriptions-item>
-          <el-descriptions-item label="套餐说明" :span="2">
-            {{ purchasePlan.description || '—' }}
+          <el-descriptions-item v-if="purchasePlan.description" label="套餐说明" :span="2">
+            {{ purchasePlan.description }}
           </el-descriptions-item>
         </el-descriptions>
       </template>
@@ -548,7 +438,6 @@ onMounted(init)
           show-icon
           class="mb-16"
           title="模拟支付，不会产生真实扣款"
-          description="本收银台仅用于功能演示，不会调用真实支付渠道，也不会产生任何真实扣款。"
         />
         <el-descriptions :column="2" border class="mb-16">
           <el-descriptions-item label="订单号" :span="2">
@@ -556,7 +445,7 @@ onMounted(init)
           </el-descriptions-item>
           <el-descriptions-item label="购买套餐">{{ currentPayment.planName }}</el-descriptions-item>
           <el-descriptions-item label="应付金额">
-            <span class="pay-amount">{{ formatCurrency(currentPayment.amount, 2) }}</span>
+            <el-text tag="b">{{ formatCurrency(currentPayment.amount, 2) }}</el-text>
           </el-descriptions-item>
         </el-descriptions>
         <el-form label-width="80px">
@@ -572,9 +461,6 @@ onMounted(init)
             </el-radio-group>
           </el-form-item>
         </el-form>
-        <div class="form-tip">
-          支付成功后系统将自动开通会员卡；如暂不支付，可关闭收银台，订单会保留在“待支付订单”中。
-        </div>
       </template>
       <template #footer>
         <div class="dialog-footer">
@@ -585,29 +471,3 @@ onMounted(init)
     </el-dialog>
   </div>
 </template>
-
-<style scoped>
-.card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.small {
-  font-size: 12px;
-  line-height: 1.7;
-}
-.tag-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.pay-amount {
-  font-weight: 600;
-  color: #303133;
-}
-.ml-8 {
-  margin-left: 6px;
-}
-</style>

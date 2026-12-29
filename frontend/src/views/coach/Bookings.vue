@@ -1,9 +1,8 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import http from '@/api/http'
-import PageHeader from '@/components/PageHeader.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
-import { dayjs, formatDate, formatFullDateTime, formatTimeRange, relativeDay } from '@/utils/format'
+import { formatDate, formatFullDateTime, formatTimeRange } from '@/utils/format'
 
 const loading = ref(true)
 const error = ref('')
@@ -82,11 +81,6 @@ onMounted(load)
 
 <template>
   <div class="page">
-    <PageHeader
-      title="预约排期"
-      subtitle="查看我的私教预约与所授团课的学员预约，支持按类型与时间范围筛选"
-    />
-
     <div v-if="error" class="mb-16">
       <el-alert :title="`加载失败：${error}`" type="error" :closable="false" show-icon />
       <el-button type="primary" class="mt-12" @click="load">重新加载</el-button>
@@ -105,42 +99,26 @@ onMounted(load)
           <el-radio-button value="history">历史</el-radio-button>
           <el-radio-button value="all">全部</el-radio-button>
         </el-radio-group>
-        <span class="spacer"></span>
-        <span class="muted small">共 {{ total }} 条预约</span>
       </div>
 
       <el-table
         v-loading="loading"
         :data="rows"
         border
-        stripe
         style="width: 100%"
         :empty-text="emptyText"
       >
-        <el-table-column label="学员" min-width="130">
-          <template #default="{ row }">
-            <div>{{ row.memberName }}</div>
-            <div class="muted small">{{ row.memberNo }}</div>
-          </template>
-        </el-table-column>
+        <el-table-column prop="memberName" label="学员" min-width="130" show-overflow-tooltip />
         <el-table-column label="类型" width="80">
           <template #default="{ row }">
-            <el-tag :type="row.type === 'COACH' ? 'warning' : 'primary'" size="small">
+            <el-tag :type="row.type === 'COACH' ? 'warning' : 'primary'">
               {{ typeLabel(row.type) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="项目" min-width="190">
-          <template #default="{ row }">
-            <div>{{ row.itemName }}</div>
-            <div v-if="row.category" class="muted small">{{ row.category }}</div>
-          </template>
-        </el-table-column>
+        <el-table-column prop="itemName" label="项目" min-width="190" show-overflow-tooltip />
         <el-table-column label="时间" min-width="200">
-          <template #default="{ row }">
-            <div>{{ formatDate(row.startTime) }} {{ formatTimeRange(row.startTime, row.endTime) }}</div>
-            <div class="muted small">{{ relativeDay(row.startTime) }}</div>
-          </template>
+          <template #default="{ row }">{{ formatDate(row.startTime) }} {{ formatTimeRange(row.startTime, row.endTime) }}</template>
         </el-table-column>
         <el-table-column label="场地" min-width="130">
           <template #default="{ row }">{{ row.venueName || '—' }}</template>
@@ -152,7 +130,7 @@ onMounted(load)
         </el-table-column>
         <el-table-column label="操作" width="90" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="openDetail(row)">查看</el-button>
+            <el-button link type="primary" @click="openDetail(row)">查看</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -182,7 +160,7 @@ onMounted(load)
             {{ detailRow.bookingNo }}
           </el-descriptions-item>
           <el-descriptions-item label="预约类型">
-            <el-tag :type="detailRow.type === 'COACH' ? 'warning' : 'primary'" size="small">
+            <el-tag :type="detailRow.type === 'COACH' ? 'warning' : 'primary'">
               {{ typeLabel(detailRow.type) }}
             </el-tag>
           </el-descriptions-item>
@@ -196,7 +174,7 @@ onMounted(load)
             {{ detailRow.memberPhone || '—' }}
           </el-descriptions-item>
           <el-descriptions-item label="项目" :span="2">
-            {{ detailRow.itemName }}
+            {{ detailRow.itemName }}{{ detailRow.category ? `（${detailRow.category}）` : '' }}
           </el-descriptions-item>
           <el-descriptions-item label="教练">{{ detailRow.coachName || '—' }}</el-descriptions-item>
           <el-descriptions-item label="场地">{{ detailRow.venueName || '—' }}</el-descriptions-item>
@@ -216,7 +194,6 @@ onMounted(load)
             {{ detailRow.note || '—' }}
           </el-descriptions-item>
         </el-descriptions>
-        <div class="form-tip">预约详情为只读信息；如需调整或取消，请由学员在会员端操作或联系管理员。</div>
       </template>
       <template #footer>
         <div class="dialog-footer">
@@ -226,10 +203,3 @@ onMounted(load)
     </el-dialog>
   </div>
 </template>
-
-<style scoped>
-.small {
-  font-size: 12px;
-  line-height: 1.6;
-}
-</style>
