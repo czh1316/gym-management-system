@@ -36,6 +36,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns("/api/**")
                 .excludePathPatterns("/api/health", "/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/auth/me");
         analyticsCache.ifPresent(cache -> registry.addInterceptor(cache)
-                .addPathPatterns("/api/admin/**", "/api/member/**", "/api/coach/**", "/api/auth/register"));
+                .addPathPatterns("/api/admin/**", "/api/member/**", "/api/coach/**", "/api/auth/register")
+                .excludePathPatterns("/api/admin/ai/**", "/api/member/ai/**"));
     }
 }

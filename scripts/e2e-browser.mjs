@@ -10,7 +10,7 @@
  * 覆盖：
  *  - 登录页：分栏登录、三角色 radio、空表单登录、会员注册入口、登录/退出、未登录/跨角色路由守卫
  *  - 设计回归：主题颜色、导航选中态、菜单图标、手机导航与页面宽度
- *  - 管理员 12 页全部打开：h2 PageHeader、非占位、无 console error/pageerror/5xx/非预期 4xx、无横向溢出；
+ *  - 管理员 13 页全部打开：h2 PageHeader、非占位、无 console error/pageerror/5xx/非预期 4xx、无横向溢出；
  *    dashboard/analytics 图表 canvas 有数据并切换 7/30/90 天；
  *  - 运营闭环：新增会员（账号/初始密码提示）→ 线下现金缴费开卡 → 待支付订单确认收款开卡 → 退款；
  *    新会员卡在已发行会员卡中冻结/解冻；
@@ -458,13 +458,13 @@ async function phaseLogin(browser) {
   check('管理员 admin/123456 登录后跳转 /admin/dashboard', page.url().endsWith('/admin/dashboard'), page.url())
   const sideTxt = clean(await page.locator('.role-aside').innerText())
   check('登录后侧边栏显示管理员“陈伟 / 管理员”与退出登录', /陈伟/.test(sideTxt) && /管理员/.test(sideTxt) && /退出登录/.test(sideTxt), sideTxt.slice(0, 160))
-  check('管理员侧边栏含 12 个图文菜单项', (await page.locator('.role-menu .el-menu-item').count()) === 12, `count=${await page.locator('.role-menu .el-menu-item').count()}`)
+  check('管理员侧边栏含 13 个图文菜单项', (await page.locator('.role-menu .el-menu-item').count()) === 13, `count=${await page.locator('.role-menu .el-menu-item').count()}`)
   await assertDesignBasics(page, '管理员布局')
   return { ctx, page }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 阶段 2 · 管理员 12 页巡检 + dashboard / analytics
+// 阶段 2 · 管理员 13 页巡检 + dashboard / analytics
 // ═══════════════════════════════════════════════════════════════════════════
 const ADMIN_PAGES = [
   ['/admin/dashboard', '运营总览'],
@@ -479,10 +479,11 @@ const ADMIN_PAGES = [
   ['/admin/equipment', '器械管理'],
   ['/admin/checkins', '打卡记录'],
   ['/admin/analytics', '数据洞察'],
+  ['/admin/assistant', 'AI 经营决策'],
 ]
 
 async function phaseAdminSweep(page) {
-  setGroup('2. 管理员 · 12 页全部打开（h2/无错误/无溢出/图表）')
+  setGroup('2. 管理员 · 13 页全部打开（h2/无错误/无溢出/图表）')
   for (const [path, title] of ADMIN_PAGES) {
     await goto(page, path, { settle: 1100 })
     await page.locator('.role-main h2').first().waitFor({ state: 'visible', timeout: 7000 }).catch(() => {})
@@ -1278,7 +1279,7 @@ async function phaseMemberM1001(browser) {
   await page.locator('.role-main h2').first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {})
   await page.waitForTimeout(1000)
   const sideTxt = clean(await page.locator('.role-aside').innerText())
-  check('会员侧边栏显示 7 个图文菜单与“周伟 / 会员”', (await page.locator('.role-menu .el-menu-item').count()) === 7 && /周伟/.test(sideTxt) && /会员/.test(sideTxt), sideTxt.slice(0, 160))
+  check('会员侧边栏显示 8 个图文菜单与“周伟 / 会员”', (await page.locator('.role-menu .el-menu-item').count()) === 8 && /周伟/.test(sideTxt) && /会员/.test(sideTxt), sideTxt.slice(0, 160))
   await assertDesignBasics(page, '会员端布局')
   let txt = await pageText(page)
   check('会员首页：PageHeader 标题“会员首页”', clean(await page.locator('.role-main h2').first().innerText()) === '会员首页', await page.locator('.role-main h2').first().innerText().catch(() => ''))
@@ -1761,7 +1762,7 @@ async function phaseMobile(browser) {
   check('移动端布局：主区占满宽度，菜单默认关闭', mob.main?.w >= 380 && mob.main.left <= 1 && !mob.aside?.w, JSON.stringify(mob))
   await page.getByRole('button', { name: '切换导航菜单' }).click()
   await page.locator('.role-aside .el-menu-item').last().waitFor({ state: 'visible' })
-  check('移动端导航抽屉可见 7 项会员菜单', await page.locator('.role-menu .el-menu-item:visible').count() === 7)
+  check('移动端导航抽屉可见 8 项会员菜单', await page.locator('.role-menu .el-menu-item:visible').count() === 8)
   await page.getByRole('button', { name: '收起菜单' }).click()
   await page.locator('.role-aside').waitFor({ state: 'hidden' })
   let s = await layoutStats(page)
@@ -1913,7 +1914,7 @@ async function main() {
     P.adminPage = admin.page
     P.adminCtx = admin.ctx
 
-    await runPhase('管理员 12 页巡检与图表', () => phaseAdminSweep(admin.page))
+    await runPhase('管理员 13 页巡检与图表', () => phaseAdminSweep(admin.page))
     await runPhase('管理员会员管理', () => phaseAdminMembers(admin.page))
     await runPhase('管理员教练管理', () => phaseAdminCoaches(admin.page))
     await runPhase('管理员缴费管理', () => phaseAdminPayments(admin.page))

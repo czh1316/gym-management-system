@@ -94,9 +94,15 @@
                      OR m.member_no LIKE CONCAT('%', #{keyword}, '%')
                      OR mc.plan_name LIKE CONCAT('%', #{keyword}, '%'))
             </if>
-            <if test="status != null and status != ''">
-                AND mc.status = #{status}
-            </if>
+            <choose>
+                <when test="status == 'EXPIRING'">
+                    AND mc.status = 'ACTIVE' AND mc.end_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 6 DAY)
+                    AND (mc.card_type = 'DURATION' OR mc.remaining_sessions &gt; 0)
+                </when>
+                <when test="status != null and status != ''">
+                    AND mc.status = #{status}
+                </when>
+            </choose>
             <if test="memberId != null">
                 AND mc.member_id = #{memberId}
             </if>

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http, { cleanParams } from '@/api/http'
 import PageHeader from '@/components/PageHeader.vue'
@@ -7,7 +8,8 @@ import StatusBadge from '@/components/StatusBadge.vue'
 import { formatCurrency } from '@/utils/format'
 import { CARD_STATUS, CARD_TYPE } from '@/utils/constants'
 
-const activeTab = ref('plans')
+const expiring = useRoute().query.status === 'EXPIRING'
+const activeTab = ref(expiring ? 'cards' : 'plans')
 
 const plans = ref([])
 const plansLoading = ref(false)
@@ -18,7 +20,7 @@ const cardRows = ref([])
 const cardTotal = ref(0)
 const cardsLoading = ref(false)
 const cardsError = ref(false)
-const cardQuery = reactive({ keyword: '', status: '', page: 1, pageSize: 10 })
+const cardQuery = reactive({ keyword: '', status: expiring ? 'EXPIRING' : '', page: 1, pageSize: 10 })
 
 const planDialogVisible = ref(false)
 const editingPlanId = ref(null)
@@ -443,6 +445,7 @@ onMounted(refreshAll)
               @keyup.enter="searchCards"
             />
             <el-select v-model="cardQuery.status" placeholder="全部状态" clearable style="width: 140px">
+              <el-option label="7 天内到期" value="EXPIRING" />
               <el-option v-for="(info, key) in CARD_STATUS" :key="key" :label="info.label" :value="key" />
             </el-select>
             <el-button type="primary" @click="searchCards">查询</el-button>

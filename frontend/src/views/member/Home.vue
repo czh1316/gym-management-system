@@ -109,6 +109,7 @@ onMounted(load)
   <div class="page">
     <PageHeader title="会员首页" :subtitle="welcomeText">
       <template #actions>
+        <el-button @click="router.push('/member/assistant')"><AppIcon name="target" :size="18" />AI 健身计划</el-button>
         <el-button @click="goClasses"><AppIcon name="calendar-event" :size="18" />课程预约</el-button>
         <el-button type="primary" @click="router.push('/member/checkins')"><AppIcon name="fingerprint" :size="18" />健身打卡</el-button>
       </template>

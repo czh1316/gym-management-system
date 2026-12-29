@@ -29,7 +29,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiResponse<Void>> handleNotReadable(HttpMessageNotReadableException ex) {
-        log.warn("请求体解析失败: {}", ex.getMessage());
+        log.warn("请求体解析失败，字段格式不正确");
         return ResponseEntity.badRequest().body(ApiResponse.error(400, "请求参数格式不正确，请检查字段类型与时间格式"));
     }
 

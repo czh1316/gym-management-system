@@ -73,6 +73,7 @@ onMounted(load)
   <div class="page">
     <PageHeader title="运营总览" subtitle="查看会员动态、场馆出勤和本月经营情况">
       <template #actions>
+        <el-button @click="router.push('/admin/assistant')"><AppIcon name="trending-up" :size="18" />AI 经营决策</el-button>
         <el-button :loading="loading" @click="refresh">
           <AppIcon v-if="!loading" name="refresh" :size="17" />刷新数据
         </el-button>

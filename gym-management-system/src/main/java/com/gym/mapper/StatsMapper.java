@@ -18,6 +18,13 @@ public interface StatsMapper {
 
     Map<String, Object> dashboardStats();
 
+    @Select("""
+        SELECT (SELECT COUNT(*) FROM member WHERE status = 'ACTIVE') AS activeMembers,
+               COUNT(*) AS pendingPayments, COALESCE(SUM(amount), 0) AS pendingAmount
+        FROM payment_order WHERE status = 'PENDING'
+        """)
+    Map<String, Object> decisionStats();
+
     Map<String, Object> rangeStats(@Param("startTs") LocalDateTime startTs, @Param("endTs") LocalDateTime endTs,
                                    @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 

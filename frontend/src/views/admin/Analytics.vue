@@ -62,6 +62,7 @@ onMounted(load)
           <el-radio-button v-for="d in DAY_OPTIONS" :key="d" :value="d">近 {{ d }} 天</el-radio-button>
         </el-radio-group>
         <el-button :loading="loading" @click="load(true)">刷新</el-button>
+        <el-button type="primary" @click="$router.push({ path: '/admin/assistant', query: { days } })">AI 分析本期</el-button>
       </template>
     </PageHeader>
 

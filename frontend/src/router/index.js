@@ -31,6 +31,7 @@ const routes = [
     meta: { requiresAuth: true, role: 'ADMIN' },
     children: [
       { path: 'dashboard', component: () => import('@/views/admin/Dashboard.vue'), meta: { title: '运营总览' } },
+      { path: 'assistant', component: () => import('@/views/Assistant.vue'), meta: { title: 'AI 经营决策' } },
       { path: 'members', component: () => import('@/views/admin/Members.vue'), meta: { title: '会员管理' } },
       { path: 'coaches', component: () => import('@/views/admin/Coaches.vue'), meta: { title: '教练管理' } },
       { path: 'cards', component: () => import('@/views/admin/Cards.vue'), meta: { title: '会员卡' } },
@@ -51,6 +52,7 @@ const routes = [
     meta: { requiresAuth: true, role: 'MEMBER' },
     children: [
       { path: 'home', component: () => import('@/views/member/Home.vue'), meta: { title: '会员首页' } },
+      { path: 'assistant', component: () => import('@/views/Assistant.vue'), meta: { title: 'AI 健身计划' } },
       { path: 'cards', component: () => import('@/views/member/Cards.vue'), meta: { title: '会员卡' } },
       { path: 'classes', component: () => import('@/views/member/Classes.vue'), meta: { title: '课程预约' } },
       { path: 'coaches', component: () => import('@/views/member/Coaches.vue'), meta: { title: '私教预约' } },

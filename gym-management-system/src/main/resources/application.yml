@@ -1,6 +1,8 @@
 server:
   port: 3300
 spring:
+  config:
+    import: optional:file:${user.home}/.gym-v3/siliconflow.properties
   application:
     name: gym-management-system
   datasource:
@@ -45,6 +47,9 @@ logging:
 
 # 本地开发默认直查 MySQL。多个数据库共用 Redis 时应分别设置前缀。
 gym:
+  ai:
+    api-key: ${SILICONFLOW_API_KEY:${gym.ai.local-key:}}
+    model: ${SILICONFLOW_MODEL:deepseek-ai/DeepSeek-V4-Flash}
   redis:
     enabled: ${GYM_REDIS_ENABLED:false}
     host: ${GYM_REDIS_HOST:127.0.0.1}

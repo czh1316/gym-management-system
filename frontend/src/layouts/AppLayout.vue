@@ -16,6 +16,7 @@ const MENUS = {
   ADMIN: [
     { label: '运营总览', to: '/admin/dashboard', icon: 'layout-dashboard', group: '工作台' },
     { label: '数据洞察', to: '/admin/analytics', icon: 'chart-histogram', keywords: '统计 报表 分析 出勤' },
+    { label: 'AI 经营决策', to: '/admin/assistant', icon: 'trending-up', keywords: '智能 助手 运营 分析 对话' },
     { label: '会员管理', to: '/admin/members', icon: 'users', group: '人员与会籍' },
     { label: '教练管理', to: '/admin/coaches', icon: 'user-star' },
     { label: '会员卡', to: '/admin/cards', icon: 'credit-card', keywords: '套餐 发卡' },
@@ -29,6 +30,7 @@ const MENUS = {
   ],
   MEMBER: [
     { label: '会员首页', to: '/member/home', icon: 'home', group: '个人中心' },
+    { label: 'AI 健身计划', to: '/member/assistant', icon: 'target', keywords: '智能 助手 训练 运动 对话' },
     { label: '会员卡', to: '/member/cards', icon: 'credit-card' },
     { label: '课程预约', to: '/member/classes', icon: 'calendar-event', group: '训练与预约' },
     { label: '私教预约', to: '/member/coaches', icon: 'user-star' },
