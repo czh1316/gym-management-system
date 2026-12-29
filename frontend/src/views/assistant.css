@@ -16,6 +16,17 @@
 }
 .dialogue :deep(.el-card__body) { flex:1; min-height:0; padding:0; }
 .card-head, .answer-title, .send-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.card-head { flex-wrap:wrap; }
+.chat-actions { display:flex; }
+.history-row { display:flex; align-items:center; padding-right:4px; border-radius:6px; margin-bottom:6px; }
+.history-row:hover { background:var(--paper); }
+.history-row.selected { background:var(--el-color-primary-light-9); color:var(--green); }
+.history-item {
+  flex:1; min-width:0; text-align:left; border:0; cursor:pointer;
+  padding:12px; background:none; color:inherit; font:inherit;
+}
+.history-item strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-bottom:6px; }
+.history-item span { color:var(--muted); font-size:13px; }
 .conversation { height:100%; overflow-y:auto; overflow-wrap:anywhere; padding:20px; scrollbar-width:thin; }
 .welcome { min-height:100%; display:flex; align-content:center; justify-content:center; gap:12px; flex-wrap:wrap; }
 .welcome .el-button { margin:0; height:40px; }
@@ -29,6 +40,8 @@ article + article { margin-top:26px; }
 .error { color:var(--el-color-danger); }
 .send-row { margin-top:12px; line-height:1.6; }
 @media(max-width:800px) {
+  .chat-actions .el-button { padding-inline:8px; }
+  .chat-actions .el-button + .el-button { margin-left:6px; }
   .assistant-grid { grid-template-columns:minmax(0,1fr); gap:12px; }
   .dialogue { position:static; height:clamp(450px,72dvh,640px); }
   .dialogue:has(.welcome) { height:auto; }

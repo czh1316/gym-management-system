@@ -8,8 +8,15 @@ import StatCard from '@/components/StatCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import { formatNumber, percent } from '@/utils/format'
 import ReportTable from './ReportTable.vue'
+import InsightChart from './InsightChart.vue'
 
 const DAY_OPTIONS = [7, 30, 90]
+const charts = [
+  { kind: 'attendanceTrend', title: '每日打卡与出勤率' },
+  { kind: 'popularEquipment', title: '热门器械使用分布' },
+  { kind: 'revenueTrend', title: '月度收支与利润', monthly: true },
+  { kind: 'memberGrowth', title: '会员增长趋势', monthly: true },
+]
 const reports = [
   { kind: 'popularClasses', label: '热门课程' },
   { kind: 'popularEquipment', label: '热门器械' },
@@ -103,6 +110,13 @@ onMounted(load)
           <el-col :span="12" :md="6">
             <StatCard label="利润" icon="trending-up" prefix="¥" :value="formatNumber(overview.profit)"
               :title="`利润率 ${profitMargin}`" />
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="16" class="mb-16">
+          <el-col v-for="chart in charts" :key="chart.kind" :span="24" :lg="12">
+            <InsightChart :kind="chart.kind" :title="chart.title" :rows="data[chart.kind]"
+              :period="chart.monthly ? '近 6 个月' : '近 ' + range.days + ' 天'" />
           </el-col>
         </el-row>
 

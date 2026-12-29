@@ -467,27 +467,32 @@ async function phaseLogin(browser) {
   await assertNoOverflow(page, '登录页')
   const visual = page.locator('.auth-visual')
   const markers = visual.locator('.slide-position button')
+  const slideCount = await markers.count()
+  check('登录页五张训练图均可加载', slideCount === 5 && await visual.locator('.auth-photo').evaluateAll(async images => {
+    await Promise.all(images.map(img => img.decode()))
+    return new Set(images.map(img => img.currentSrc)).size === 5
+  }))
   const slide = async () => Number(await visual.getAttribute('data-slide'))
   const photo = () => visual.locator('.auth-photo.is-current').evaluate(async img => {
     await img.decode()
     return img.currentSrc
   })
   const start = await slide()
-  await page.locator(`.auth-visual[data-slide="${(start + 1) % 3}"]`).waitFor({ timeout: 8500 })
+  await page.locator(`.auth-visual[data-slide="${(start + 1) % slideCount}"]`).waitFor({ timeout: 8500 })
   await page.getByRole('button', { name: '暂停轮播' }).click()
   const paused = await slide()
   const pausedPhoto = await photo()
   const play = page.getByRole('button', { name: '播放轮播' })
-  check('登录主图自动轮播到下一张', paused === (start + 1) % 3)
+  check('登录主图自动轮播到下一张', paused === (start + 1) % slideCount)
   check('暂停后显示播放按钮并停止计时动画', await play.isVisible() && await visual.locator('.slide-progress').count() === 0)
   await page.getByRole('button', { name: '下一张训练图' }).click()
-  check('下一张训练图可加载且已切换', await slide() === (paused + 1) % 3 && await photo() !== pausedPhoto)
+  check('下一张训练图可加载且已切换', await slide() === (paused + 1) % slideCount && await photo() !== pausedPhoto)
   await page.getByRole('button', { name: '上一张训练图' }).click()
   check('上一张训练图可回到暂停位置', await slide() === paused && await photo() === pausedPhoto)
   await markers.nth(start).click()
   check('点击指示条可跳转且只有选中位置高亮', await slide() === start && await photo() !== pausedPhoto &&
-    await markers.count() === 3 && await markers.nth(start).getAttribute('aria-current') === 'true' &&
-    await visual.locator('.slide-position button[aria-current="false"]').count() === 2)
+    await markers.nth(start).getAttribute('aria-current') === 'true' &&
+    await visual.locator('.slide-position button[aria-current="false"]').count() === slideCount - 1)
   await play.click()
   check('播放按钮可恢复轮播', await page.getByRole('button', { name: '暂停轮播' }).isVisible())
   const inputs = page.locator('.login-form input')
