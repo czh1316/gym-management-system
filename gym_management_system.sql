@@ -55,6 +55,22 @@ CREATE TABLE `member` (
   KEY `idx_member_joined` (`joined_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='会员';
 
+CREATE TABLE IF NOT EXISTS `member_feedback` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `member_id` BIGINT NOT NULL,
+  `category` VARCHAR(16) NOT NULL COMMENT 'FACILITY / COURSE / SERVICE / OTHER',
+  `content` VARCHAR(1000) NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `reply` VARCHAR(1000) NULL COMMENT '为空表示待回复',
+  `replied_at` DATETIME NULL,
+  `admin_id` BIGINT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_feedback_member_time` (`member_id`, `created_at`, `id`),
+  KEY `idx_feedback_time` (`created_at`, `id`),
+  CONSTRAINT `fk_feedback_member` FOREIGN KEY (`member_id`) REFERENCES `member` (`id`),
+  CONSTRAINT `fk_feedback_admin` FOREIGN KEY (`admin_id`) REFERENCES `admin` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='会员意见反馈';
+
 CREATE TABLE `coach` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `coach_no` VARCHAR(20) NOT NULL,
@@ -388,6 +404,14 @@ INSERT INTO `member` (`id`, `member_no`, `password_hash`, `name`, `gender`, `age
 INSERT INTO `member` (`id`, `member_no`, `password_hash`, `name`, `gender`, `age`, `height_cm`, `weight_kg`, `phone`, `email`, `status`, `joined_at`, `emergency_contact`, `notes`, `created_at`, `updated_at`) SELECT 12, 'M1012', 'pbkdf2$120000$4BVsud6wRg0UmcmOYwWJQQ==$K3gSZbGTRdbYTGuVV+Aw+VAsvFUZzdgRPTgEeQOdr94=', p.name, p.gender, 27, 167.0, 56.0, p.phone, p.email, 'FROZEN', DATE_ADD(CURDATE(), INTERVAL -6 DAY), CONCAT(c.name, '（母亲）', c.phone), '因出差申请暂时冻结会籍与会员卡，预计下月恢复。', TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL -6 DAY), '10:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL -6 DAY), '10:00:00') FROM demo_people p JOIN demo_contacts c ON c.gender = '女' AND c.slot = 15 WHERE p.gender = '女' AND p.slot = 9;
 
 DROP TEMPORARY TABLE demo_contacts, demo_people, demo_given_names;
+
+-- 会员意见反馈（仅供课堂演示）
+INSERT INTO `member_feedback` (`member_id`, `category`, `content`, `created_at`, `reply`, `replied_at`, `admin_id`) VALUES
+(1, 'COURSE', '周三晚上的力量塑形课很快就约满了，能不能在周五下班后也加一节？', NOW() - INTERVAL 38 MINUTE, NULL, NULL, NULL),
+(5, 'FACILITY', '靠窗第三台跑步机的耳机架有点松动，麻烦安排检查一下。', NOW() - INTERVAL 3 HOUR, NULL, NULL, NULL),
+(2, 'SERVICE', '第一次来上瑜伽课，前台帮忙找了教室，还提醒我带毛巾，谢谢！', NOW() - INTERVAL 1 DAY, '谢谢你的鼓励，已经转达给当班同事。欢迎下次来上课！', NOW() - INTERVAL 22 HOUR, 1),
+(7, 'OTHER', '想和朋友一起上团课，希望能分享课程时间和教室位置。', NOW() - INTERVAL 2 DAY, NULL, NULL, NULL),
+(1, 'FACILITY', '晚高峰自由力量区的小重量哑铃不太够用，希望多放几组 5 公斤的。', NOW() - INTERVAL 4 DAY, '我们已经在靠近拉伸区的器械架上补了两组 5 公斤哑铃。', NOW() - INTERVAL 3 DAY, 1);
 
 -- 会员卡套餐：5 种（轻享月卡 / 活力季卡 / 尊享年卡 / 私教10次卡 / 私教20次卡）
 INSERT INTO `membership_plan` (`id`, `name`, `card_type`, `price`, `duration_days`, `total_sessions`, `description`, `benefits`, `color`, `tag`, `recommended`, `status`, `sort_order`, `created_at`, `updated_at`) VALUES (1, '轻享月卡', 'DURATION', 499.00, 30, NULL, '30 天轻量体验，随时开启你的健身第一步。', '30 天全场馆自由训练

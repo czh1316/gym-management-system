@@ -42,6 +42,7 @@ const routes = [
       { path: 'venues', component: () => import('@/views/admin/Venues.vue'), meta: { title: '场地管理' } },
       { path: 'equipment', component: () => import('@/views/admin/Equipment.vue'), meta: { title: '器械管理' } },
       { path: 'checkins', component: () => import('@/views/admin/Checkins.vue'), meta: { title: '打卡记录' } },
+      { path: 'feedback', component: () => import('@/views/admin/Feedback.vue'), meta: { title: '用户反馈' } },
       { path: 'analytics', component: () => import('@/views/admin/Analytics.vue'), meta: { title: '数据洞察' } },
     ],
   },
@@ -59,6 +60,7 @@ const routes = [
       { path: 'bookings', component: () => import('@/views/member/Bookings.vue'), meta: { title: '我的预约' } },
       { path: 'checkins', component: () => import('@/views/member/Checkins.vue'), meta: { title: '健身打卡' } },
       { path: 'profile', component: () => import('@/views/member/Profile.vue'), meta: { title: '个人资料' } },
+      { path: 'feedback', component: () => import('@/views/member/Feedback.vue'), meta: { title: '意见反馈' } },
     ],
   },
   {

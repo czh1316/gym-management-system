@@ -31,6 +31,12 @@ public final class Requests {
             String phone, String email, String emergencyContact, String notes) {
     }
 
+    public record FeedbackRequest(String category, String content) {
+    }
+
+    public record FeedbackReplyRequest(String reply) {
+    }
+
     public record CoachRequest(
             String name, String gender, String phone, String email, String username, String password,
             String specialty, String title, Integer yearsExperience, BigDecimal hourlyRate,

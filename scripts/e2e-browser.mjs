@@ -10,7 +10,7 @@
  * 覆盖：
  *  - 登录页：会员主入口、教练与管理员切换、空表单登录、会员注册入口、登录/退出、未登录/跨角色路由守卫
  *  - 设计回归：主题颜色、导航选中态、菜单图标、手机导航与页面宽度
- *  - 管理员 13 页全部打开：顶栏标题、非占位、无 console error/pageerror/5xx/非预期 4xx、无横向溢出；
+ *  - 管理员 14 页全部打开：顶栏标题、非占位、无 console error/pageerror/5xx/非预期 4xx、无横向溢出；
  *    dashboard/analytics 报表 有数据并切换 7/30/90 天；
  *  - 运营闭环：新增会员（账号/初始密码提示）→ 线下现金缴费开卡 → 待支付订单确认收款开卡 → 退款；
  *    新会员卡在已发行会员卡中冻结/解冻；
@@ -18,9 +18,10 @@
  *  - 会员/教练/套餐/场地/器械/支出：新增/编辑/删除/状态（按页面实际能力）；
  *  - 会员 M1001：首页 → 买卡（模拟支付、不产生真实扣款）→ 课程预约 → 取消 → 私教预约 → 取消 →
  *    健身打卡（场地/时长/强度/器械/备注）→ 资料改后恢复；检查已预约/时间冲突/已满标签；
+ *  - 意见反馈：会员提交 → 管理员按关键词查询、查看并回复 → 会员看到回复；
  *  - 教练 coach01：工作台（报表）→ 预约排期 → 学员详情 → 新增训练记录 → 删除 → 可约时段新增/删除；
  *  - 移动端 390×844：登录页、会员首页、课程页，无横向溢出；
- *  - 末尾汇总 console error / pageerror / 5xx / 非预期 4xx / 预期 409；截图 25–40 张。
+ *  - 末尾汇总 console error / pageerror / 5xx / 非预期 4xx / 预期 409；截图 27–42 张。
  *
  * 写操作落在本次运行新建的独立资源或可恢复的既有记录上；不重置数据库、不停止服务。
  * 截图输出 docs/screenshots/e2e/e2e-XX-*.png；结果输出 docs/screenshots/e2e/e2e-report.json。
@@ -462,6 +463,15 @@ async function phaseLogin(browser) {
 
   await shot(page, 'e2e-01-login.png')
   await assertNoOverflow(page, '登录页')
+  const photo = page.locator('.auth-photo')
+  await photo.evaluate(img => img.decode())
+  const initialPhoto = await photo.getAttribute('src')
+  await page.getByRole('button', { name: '下一张训练图' }).click()
+  await photo.evaluate(img => img.decode())
+  check('下一张训练图可加载且已切换', await photo.getAttribute('src') !== initialPhoto)
+  await page.getByRole('button', { name: '上一张训练图' }).click()
+  await photo.evaluate(img => img.decode())
+  check('上一张训练图可回到首图', await photo.getAttribute('src') === initialPhoto)
   const inputs = page.locator('.login-form input')
   await page.locator('.login-button').click()
   const loginError = page.locator('.login-error')
@@ -493,13 +503,14 @@ async function phaseLogin(browser) {
   await page.locator('.role-logout').waitFor()
   check('账户菜单显示陈伟、管理员身份与退出登录', /陈伟/.test(userLabel) && /管理员/.test(userLabel) && await page.locator('.role-logout').isVisible(), userLabel)
   await page.keyboard.press('Escape')
-  check('管理员侧边栏含 13 个图文菜单项', (await page.locator('.role-menu .el-menu-item').count()) === 13, `count=${await page.locator('.role-menu .el-menu-item').count()}`)
+  const menuCount = await page.locator('.role-menu .el-menu-item').count()
+  check(`管理员侧边栏含 ${ADMIN_PAGES.length} 个图文菜单项`, menuCount === ADMIN_PAGES.length, `count=${menuCount}`)
   await assertDesignBasics(page, '管理员布局')
   return { ctx, page }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 阶段 2 · 管理员 13 页巡检 + dashboard / analytics
+// 阶段 2 · 管理员页面巡检 + dashboard / analytics
 // ═══════════════════════════════════════════════════════════════════════════
 const ADMIN_PAGES = [
   ['/admin/dashboard', '运营总览'],
@@ -515,17 +526,21 @@ const ADMIN_PAGES = [
   ['/admin/checkins', '打卡记录'],
   ['/admin/analytics', '数据洞察'],
   ['/admin/assistant', 'AI 经营决策'],
+  ['/admin/feedback', '用户反馈'],
 ]
 
 async function phaseAdminSweep(page) {
-  setGroup('2. 管理员 · 13 页全部打开（标题/无错误/无溢出/报表）')
+  setGroup(`2. 管理员 · ${ADMIN_PAGES.length} 页全部打开（标题/无错误/无溢出/报表）`)
   for (const [path, title] of ADMIN_PAGES) {
     await goto(page, path, { settle: 1100 })
     await page.locator('.work-header h1').first().waitFor({ state: 'visible', timeout: 7000 }).catch(() => {})
     await page.waitForTimeout(700)
     const txt = await pageText(page)
     check(`${title}（${path}）可打开：顶栏标题 为“${title}”`, clean(await page.locator('.work-header h1').first().innerText().catch(() => '')) === title, (await page.locator('.work-header h1').first().innerText().catch(() => '')).slice(0, 60))
-    check(`${title}：非占位页且内容完整（无“页面正在构建中”）`, !txt.includes('页面正在构建中') && txt.length > 180, `len=${txt.length}`)
+    const hasContent = path === '/admin/feedback'
+      ? await page.locator('.feedback-page .toolbar').getByRole('button', { name: '查询' }).isVisible()
+      : txt.length > 180
+    check(`${title}：非占位页且内容完整（无“页面正在构建中”）`, !txt.includes('页面正在构建中') && hasContent, `len=${txt.length}`)
     check(`${title}：无 undefined / NaN / [object Object] 渲染`, !/\bundefined\b|\bNaN\b|\[object Object\]/.test(txt), `命中：${(txt.match(/.{0,24}(undefined|NaN|\[object Object\]).{0,24}/) || [''])[0]}`)
     await assertNoOverflow(page, title)
     // 其余页面截图在各业务阶段（带数据/弹窗状态）拍摄，避免重复
@@ -1321,7 +1336,7 @@ async function phaseMemberM1001(browser) {
   await page.locator('.work-header h1').waitFor({ state: 'visible', timeout: 8000 })
   await page.waitForTimeout(1000)
   const identity = await page.locator('.work-header .user-menu').getAttribute('aria-label')
-  check('会员端有 8 项菜单，顶栏标识 M1001 的姓名和会员身份', (await page.locator('.role-menu .el-menu-item:visible').count()) === 8 && identity === `${P.demo.member}，会员`, identity)
+  check('会员端有 9 项菜单，顶栏标识 M1001 的姓名和会员身份', (await page.locator('.role-menu .el-menu-item:visible').count()) === 9 && identity === `${P.demo.member}，会员`, identity)
   await assertDesignBasics(page, '会员端布局')
   let txt = await pageText(page)
   const title = clean(await page.locator('.work-header h1').innerText())
@@ -1337,6 +1352,20 @@ async function phaseMemberM1001(browser) {
   const homeCard = homeDash.body?.data?.activeCard
   P.member = { totalCheckinsBefore: homeDash.body?.data?.stats?.totalCheckins ?? 0 }
   check('会员首页接口：activeCard 生效中、nextBooking 存在', homeDash.status === 200 && homeCard?.status === 'ACTIVE' && Boolean(homeDash.body?.data?.nextBooking), JSON.stringify({ card: homeCard?.planName, next: homeDash.body?.data?.nextBooking?.itemName }).slice(0, 200))
+
+  const recommended = homeDash.body?.data?.recommendedClasses || []
+  const cards = page.locator('.recommendations .session')
+  check('推荐课程卡片数量与接口一致', await cards.count() === recommended.length)
+  if (recommended.length) {
+    const target = recommended[0]
+    await cards.first().locator('img').evaluate(img => img.decode())
+    await cards.first().getByRole('button', { name: '去预约' }).click()
+    const detail = await visibleDialog(page, '课程详情')
+    const info = await detail.innerText()
+    check('推荐课程打开对应场次详情', info.includes(target.name) && info.includes(target.classNo), target.name)
+    await detail.getByRole('button', { name: '关闭', exact: true }).click()
+    await detail.waitFor({ state: 'hidden' })
+  }
 
   await goto(page, '/admin/dashboard', { settle: 900 })
   check('会员访问 /admin/dashboard 被守卫重定向回 /member/home', new URL(page.url()).pathname === '/member/home', page.url())
@@ -1603,12 +1632,70 @@ async function phaseMemberM1001(browser) {
   const prof2 = await apiGet(page, '/api/member/profile')
   check('恢复原始备注并保存成功（M1001 演示资料已还原）', /个人资料已保存/.test(restoreToast) && prof2.body?.data?.notes === origNote, `toast=${restoreToast} notes=${String(prof2.body?.data?.notes).slice(0, 60)}`)
 
+  await phaseFeedback(browser, page)
+
   setGroup('22. 会员退出 / 未登录守卫')
   await logout(page)
   check('会员退出登录后回到 /login', new URL(page.url()).pathname === '/login', page.url())
   await goto(page, '/member/home', { settle: 800 })
   check('退出后访问 /member/home 被重定向到 /login', new URL(page.url()).pathname === '/login', page.url())
   await ctx.close()
+}
+
+async function phaseFeedback(browser, member) {
+  setGroup('21a. 会员提交意见 → 管理员查看并回复 → 会员收到回复')
+  const content = `周末加一节瑜伽课（${RUN}）`
+  const reply = `已记录周末瑜伽课的建议，感谢反馈。（${RUN}）`
+  await member.getByRole('menuitem', { name: '意见反馈', exact: true }).click()
+  await member.waitForURL('**/member/feedback')
+  const form = member.locator('.feedback-form')
+  await form.waitFor({ state: 'visible' })
+  await assertNoOverflow(member, '意见反馈')
+  await form.getByText('课程安排', { exact: true }).click()
+  await form.locator('textarea').fill(content)
+  await form.getByRole('button', { name: '提交反馈' }).click()
+  const record = member.locator('.feedback-item').filter({ hasText: content })
+  await record.waitFor({ state: 'visible', timeout: 7000 })
+  const pending = await record.innerText()
+  check('会员历史记录出现新反馈、分类和待回复状态', pending.includes('课程安排') && pending.includes('待回复'), pending)
+
+  const ctx = await browser.newContext({ viewport: DESKTOP, locale: 'zh-CN', timezoneId: 'Asia/Shanghai' })
+  try {
+    const admin = await ctx.newPage()
+    watchPage(admin, 'feedback-admin')
+    await login(admin, '管理员', 'admin')
+    await goto(admin, '/admin/feedback')
+    const toolbar = admin.locator('.feedback-page .toolbar')
+    await toolbar.locator('.el-input input').first().fill(RUN)
+    const [found] = await Promise.all([
+      admin.waitForResponse(res => {
+        const url = new URL(res.url())
+        return url.pathname === '/api/admin/feedback' && url.searchParams.get('keyword') === RUN
+      }, { timeout: 7000 }),
+      toolbar.getByRole('button', { name: '查询', exact: true }).click(),
+    ])
+    const result = await found.json()
+    const row = tableRow(admin, RUN)
+    await row.waitFor({ state: 'visible', timeout: 7000 })
+    check('管理员按反馈内容检索到唯一待回复记录', result.data?.total === 1 && (await row.innerText()).includes('待回复'))
+    await rowButton(row, '查看详情').click()
+    const dialog = await visibleDialog(admin, '反馈详情')
+    const details = await dialog.innerText()
+    check('反馈详情显示提交会员、分类及完整内容', details.includes(P.demo.member) && details.includes('课程安排') && details.includes(content), details)
+    await shot(admin, 'e2e-40-admin-feedback.png')
+    await dialog.locator('textarea').fill(reply)
+    await dialog.getByRole('button', { name: '发送回复' }).click()
+    const replied = row.getByText('已回复', { exact: true })
+    await replied.waitFor({ state: 'visible', timeout: 7000 })
+    check('管理员回复后列表不再显示待回复', !(await row.innerText()).includes('待回复'))
+  } finally {
+    await ctx.close()
+  }
+
+  await goto(member, '/member/feedback')
+  const text = await record.innerText({ timeout: 7000 })
+  check('会员重新打开历史记录可见该条反馈的管理员回复', text.includes('已回复') && text.includes(reply), text)
+  await shot(member, 'e2e-41-member-feedback.png')
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1821,7 +1908,7 @@ async function phaseMobile(browser) {
   check('移动端布局：主区占满宽度，菜单默认关闭', mob.main?.w >= 380 && mob.main.left <= 1 && !mob.aside?.w, JSON.stringify(mob))
   await page.getByRole('button', { name: '切换导航菜单' }).click()
   await page.locator('.role-aside .el-menu-item').last().waitFor({ state: 'visible' })
-  check('移动端导航抽屉可见 8 项会员菜单', await page.locator('.role-menu .el-menu-item:visible').count() === 8)
+  check('移动端导航抽屉可见 9 项会员菜单', await page.locator('.role-menu .el-menu-item:visible').count() === 9)
   await page.getByRole('button', { name: '收起菜单' }).click()
   await page.locator('.role-aside').waitFor({ state: 'hidden' })
   let s = await layoutStats(page)
@@ -1873,7 +1960,7 @@ function finish(started, forcedFail) {
   check('无 5xx 服务端错误响应', serverErrors.length === 0, serverErrors.slice(0, 8).join(' | '))
   check('无非预期 4xx 请求（预期冲突/校验失败已单独计数）', unexpected4xx.length === 0, unexpected4xx.slice(0, 10).join(' | '))
   check('预期 4xx（排课冲突 409）已实际发生并由前端中文提示（≥1 次）', expected4xxSeen.length >= 1, `expected4xx=${expected4xxSeen.length} detail=${expected4xxSeen.slice(0, 4).join(' | ')}`)
-  check('截图已产出（25–40 张，覆盖登录/管理员/会员/教练/移动端）', SHOTS_LIST.length >= 25 && SHOTS_LIST.length <= 40, `shots=${SHOTS_LIST.length}`)
+  check('截图已产出（27–42 张，覆盖登录/管理员/会员/教练/移动端）', SHOTS_LIST.length >= 27 && SHOTS_LIST.length <= 42, `shots=${SHOTS_LIST.length}`)
   const mobileShots = SHOTS_LIST.filter((s) => s.includes('-mobile-'))
   check('移动端 390×844 截图 ≥3 张（登录/会员首页/课程页）', mobileShots.length >= 3, JSON.stringify(mobileShots))
   const dup = SHOTS_LIST.filter((s, i) => SHOTS_LIST.indexOf(s) !== i)
@@ -1975,7 +2062,7 @@ async function main() {
     P.adminCtx = admin.ctx
     P.demo = await readDemoNames(admin.page)
 
-    await runPhase('管理员 13 页巡检与报表', () => phaseAdminSweep(admin.page))
+    await runPhase('管理员页面巡检与报表', () => phaseAdminSweep(admin.page))
     await runPhase('管理员会员管理', () => phaseAdminMembers(admin.page))
     await runPhase('管理员教练管理', () => phaseAdminCoaches(admin.page))
     await runPhase('管理员缴费管理', () => phaseAdminPayments(admin.page))

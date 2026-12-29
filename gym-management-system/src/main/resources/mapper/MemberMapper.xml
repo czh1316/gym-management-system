@@ -97,6 +97,7 @@
           + (SELECT COUNT(*) FROM coach_booking WHERE member_id = #{id})
           + (SELECT COUNT(*) FROM checkin WHERE member_id = #{id})
           + (SELECT COUNT(*) FROM training_record WHERE member_id = #{id})
+          + (SELECT COUNT(*) FROM member_feedback WHERE member_id = #{id})
     </select>
 
     <select id="maxMemberSeq" resultType="int">

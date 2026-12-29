@@ -44,7 +44,7 @@ public interface MemberMapper {
     @Delete("DELETE FROM member WHERE id = #{id}")
     int deleteById(@Param("id") Long id);
 
-    /** 缴费/会员卡/团课预约/私教预约/打卡/训练记录 的总引用数。 */
+    /** 缴费/会员卡/团课预约/私教预约/打卡/训练记录/反馈 的总引用数。 */
     long countRelations(@Param("id") Long id);
 
     int maxMemberSeq();

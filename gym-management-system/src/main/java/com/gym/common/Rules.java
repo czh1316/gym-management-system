@@ -35,6 +35,8 @@ public final class Rules {
     public static final Set<String> DIFFICULTIES = ordered("初级", "中级", "高级");
     public static final Set<String> INTENSITIES = ordered("LOW", "MEDIUM", "HIGH");
     public static final Set<String> CHECKIN_TYPES = ordered("GYM", "CLASS", "COACH");
+    public static final Set<String> FEEDBACK_CATEGORIES = ordered("FACILITY", "COURSE", "SERVICE", "OTHER");
+    public static final Set<String> FEEDBACK_STATUSES = ordered("PENDING", "REPLIED");
     public static final Set<String> EXPENSE_CATEGORIES = ordered("房租物业", "员工薪酬", "器械采购", "设备维护", "水电能耗", "市场推广", "其他");
     public static final Set<String> BOOKING_TYPES = ordered("ALL", "CLASS", "COACH");
     public static final Set<String> BOOKING_SCOPES = ordered("all", "upcoming", "history");

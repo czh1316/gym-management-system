@@ -83,6 +83,13 @@ export const CHECKIN_TYPE = {
 
 export const CLASS_CATEGORIES = ['力量塑形', '瑜伽普拉提', '有氧燃脂', '体能训练', '运动康复', '格斗搏击']
 
+export const FEEDBACK_CATEGORIES = {
+  FACILITY: '场地器械',
+  COURSE: '课程安排',
+  SERVICE: '服务体验',
+  OTHER: '其他建议',
+}
+
 export const DIFFICULTIES = ['初级', '中级', '高级']
 
 export const EQUIPMENT_CATEGORIES = ['有氧器械', '力量器械', '自由重量', '康复器械', '瑜伽普拉提', '格斗器材']

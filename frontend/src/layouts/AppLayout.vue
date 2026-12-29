@@ -28,6 +28,7 @@ const MENUS = {
     { label: '场地管理', to: '/admin/venues', icon: 'map-pin' },
     { label: '器械管理', to: '/admin/equipment', icon: 'barbell' },
     { label: '打卡记录', to: '/admin/checkins', icon: 'fingerprint' },
+    { label: '用户反馈', to: '/admin/feedback', icon: 'messages', keywords: '意见 建议 留言 回复' },
   ],
   MEMBER: [
     { label: '会员首页', to: '/member/home', icon: 'home' },
@@ -38,6 +39,7 @@ const MENUS = {
     { label: '我的预约', to: '/member/bookings', icon: 'calendar-check' },
     { label: '健身打卡', to: '/member/checkins', icon: 'fingerprint' },
     { label: '个人资料', to: '/member/profile', icon: 'user-circle' },
+    { label: '意见反馈', to: '/member/feedback', icon: 'messages', keywords: '建议 留言 回复' },
   ],
   COACH: [
     { label: '教练工作台', to: '/coach/dashboard', icon: 'layout-dashboard' },

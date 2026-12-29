@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gym.mapper.FeedbackMapper">
+
+    <sql id="feedbackFrom">
+        FROM member_feedback f JOIN member m ON m.id = f.member_id
+        <where>
+            <if test="memberId != null"> AND f.member_id = #{memberId}</if>
+            <if test="keyword != null">
+                AND (LOCATE(#{keyword}, m.member_no) > 0
+                     OR LOCATE(#{keyword}, m.name) > 0
+                     OR LOCATE(#{keyword}, f.content) > 0)
+            </if>
+            <if test="category != null"> AND f.category = #{category}</if>
+            <if test="status == 'PENDING'"> AND f.reply IS NULL</if>
+            <if test="status == 'REPLIED'"> AND f.reply IS NOT NULL</if>
+        </where>
+    </sql>
+
+    <select id="findFeedback" resultType="com.gym.vo.FeedbackVO">
+        SELECT f.id, m.member_no AS memberNo, m.name AS memberName, f.category, f.content,
+               f.created_at AS createdAt, f.reply, f.replied_at AS repliedAt
+        <include refid="feedbackFrom"/>
+        ORDER BY f.created_at DESC, f.id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countFeedback" resultType="long">
+        SELECT COUNT(*)
+        <include refid="feedbackFrom"/>
+    </select>
+</mapper>

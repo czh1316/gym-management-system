@@ -205,7 +205,7 @@ async function phase0HealthAndAuth() {
 
   const me0 = await anon.get('/api/auth/me')
   check('未登录 GET /api/auth/me → 401 + 中文 message', err(me0, 401), brief(me0))
-  for (const p of ['/api/admin/dashboard', '/api/member/dashboard', '/api/coach/dashboard', '/api/admin/members']) {
+  for (const p of ['/api/admin/dashboard', '/api/member/dashboard', '/api/coach/dashboard', '/api/admin/members', '/api/member/feedback', '/api/admin/feedback']) {
     const r = await anon.get(p)
     check(`未登录访问 ${p} → 401`, err(r, 401), brief(r))
   }
@@ -233,7 +233,7 @@ async function phase0HealthAndAuth() {
   check('管理员 GET /api/auth/me 返回当前用户且与登录一致', ok(aMe) && data(aMe)?.role === 'ADMIN' && data(aMe)?.id === aUser?.id && data(aMe)?.name === '陈伟', brief(aMe))
 
   // 管理员跨角色 403
-  for (const p of ['/api/member/dashboard', '/api/coach/dashboard', '/api/member/classes']) {
+  for (const p of ['/api/member/dashboard', '/api/coach/dashboard', '/api/member/classes', '/api/member/feedback']) {
     const r = await S.admin.get(p)
     check(`管理员访问 ${p} → 403 + 中文 message`, err(r, 403) && /无权|仅|权限/.test(r.json.message || ''), brief(r))
   }
@@ -251,7 +251,7 @@ async function phase0HealthAndAuth() {
   S.m1001Name = mUser?.name
   const mMe = await S.m1001.get('/api/auth/me')
   check('会员 GET /api/auth/me 返回 M1001 且编号和姓名与登录一致', ok(mMe) && data(mMe)?.role === 'MEMBER' && data(mMe)?.memberNo === 'M1001' && data(mMe)?.id === mUser?.id && data(mMe)?.name === S.m1001Name, brief(mMe))
-  for (const p of ['/api/admin/dashboard', '/api/coach/dashboard', '/api/admin/members']) {
+  for (const p of ['/api/admin/dashboard', '/api/coach/dashboard', '/api/admin/members', '/api/admin/feedback']) {
     const r = await S.m1001.get(p)
     check(`会员访问 ${p} → 403 + 中文 message`, err(r, 403) && /无权|仅|权限/.test(r.json.message || ''), brief(r))
   }
@@ -271,7 +271,7 @@ async function phase0HealthAndAuth() {
   S.coach01Name = cUser?.name
   const cMe = await S.coach01.get('/api/auth/me')
   check('教练 GET /api/auth/me 返回 coach01 且 id/coachNo/姓名一致', ok(cMe) && data(cMe)?.role === 'COACH' && data(cMe)?.id === cUser?.id && data(cMe)?.coachNo === cUser?.coachNo && data(cMe)?.name === S.coach01Name, brief(cMe))
-  for (const p of ['/api/admin/dashboard', '/api/member/dashboard', '/api/admin/members']) {
+  for (const p of ['/api/admin/dashboard', '/api/member/dashboard', '/api/admin/members', '/api/admin/feedback', '/api/member/feedback']) {
     const r = await S.coach01.get(p)
     check(`教练访问 ${p} → 403 + 中文 message`, err(r, 403) && /无权|仅|权限/.test(r.json.message || ''), brief(r))
   }
@@ -1752,6 +1752,18 @@ async function phase7ClassesAndConflicts() {
 // ═══════════════════════════════════════════════════════════════════════════
 async function phase8M1001() {
   const m = S.m1001
+  setGroup('18a. 会员 M1001 · 意见反馈与管理员筛选')
+  const mine = await m.get('/api/member/feedback')
+  check('会员只能看到自己的反馈', ok(mine) && data(mine)?.items?.every(row => row.memberNo === 'M1001'), brief(mine))
+  for (const [category, content] of [['COURSE', '   '], ['OTHER', '长'.repeat(1001)], ['UNKNOWN', '无效类型']]) {
+    const invalid = await m.post('/api/member/feedback', { category, content })
+    check(`拒绝无效反馈（${category}，长度 ${content.length}）`, err(invalid, 400), brief(invalid))
+  }
+  for (const status of ['PENDING', 'REPLIED']) {
+    const found = await S.admin.get(`/api/admin/feedback${q({ keyword: 'M1001', status })}`)
+    check(`管理员按会员号和回复状态筛选（${status}）`, ok(found) &&
+      data(found)?.items?.every(row => row.memberNo === 'M1001' && Boolean(row.reply) === (status === 'REPLIED')), brief(found))
+  }
   const cid = S.m1001Id
 
   setGroup('18. 会员 M1001 · 首页 dashboard')

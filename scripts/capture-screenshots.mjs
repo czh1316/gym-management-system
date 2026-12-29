@@ -119,6 +119,7 @@ try {
     { route: '/admin/venues', file: 'admin-venues.png' },
     { route: '/admin/equipment', file: 'admin-equipment.png' },
     { route: '/admin/checkins', file: 'admin-checkins.png' },
+    { route: '/admin/feedback', file: 'admin-feedback.png' },
   ])
 
   await captureRole('MEMBER', [
@@ -130,6 +131,7 @@ try {
     { route: '/member/bookings', file: 'member-bookings.png' },
     { route: '/member/checkins', file: 'member-checkins.png' },
     { route: '/member/profile', file: 'member-profile.png' },
+    { route: '/member/feedback', file: 'member-feedback.png' },
   ])
 
   await captureRole('COACH', [
