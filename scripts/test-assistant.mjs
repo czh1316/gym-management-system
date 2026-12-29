@@ -48,13 +48,25 @@ async function conversation(page, admin) {
     await input.press('Enter')
   } else {
     const generate = page.getByText('生成一周训练计划', { exact: true })
+    const height = page.getByLabel('身高（cm）')
+    const weight = page.getByLabel('体重（kg）')
+    const profile = (await (await page.request.get('/api/member/profile')).json()).data
+    await page.locator('.context .el-form .el-input__inner:not([disabled])').first().waitFor()
+    assert.equal(await height.inputValue(), String(profile.heightCm ?? ''))
+    assert.equal(await weight.inputValue(), String(profile.weightKg ?? ''))
+    assert.equal(await page.locator('.context').getByText(/硅基流动/).count(), 0)
+    await height.clear()
     await generate.click()
     await page.locator('.context .el-form-item__error').first().waitFor()
     assert.equal(bodies.length, 0)
-    await page.getByText('从个人资料带入身高和体重').click()
+    await page.getByText('重新读取个人资料').click()
     await page.locator('.context .el-form .el-input__inner:not([disabled])').first().waitFor()
-    await page.getByLabel('身高（cm）').fill('170')
-    await page.getByLabel('体重（kg）').fill('65')
+    await height.fill('170')
+    await weight.fill('65')
+    if (!live) {
+      await page.locator('.context .el-select').first().click()
+      await page.getByRole('option', { name: '增肌增力' }).click()
+    }
     await generate.click()
   }
   const finish = async () => {
@@ -69,6 +81,25 @@ async function conversation(page, admin) {
   const answer = await finish()
   if (admin) assert.equal(bodies[0].days, 7)
   else assert.equal(bodies[0].training.heightCm, 170)
+  if (!live) {
+    await page.reload()
+    await page.locator('article .answer').waitFor()
+    assert.equal(await page.locator('article .answer').innerText(), answer)
+    if (admin) {
+      await page.locator('.summary').waitFor()
+      await page.getByText('近 30 天', { exact: true }).first().click()
+      await page.locator('.welcome').waitFor()
+      await page.locator('.summary').waitFor()
+      await page.getByText('近 7 天', { exact: true }).first().click()
+      await page.locator('article .answer').waitFor()
+      await page.locator('.summary').waitFor()
+    } else {
+      await page.locator('.context .el-form .el-input__inner:not([disabled])').first().waitFor()
+      assert.match(await page.locator('.context .el-select').first().innerText(), /增肌增力/)
+      await page.getByLabel('身高（cm）').fill('170')
+      await page.getByLabel('体重（kg）').fill('65')
+    }
+  }
   await input.fill(admin ? '只用一句话概括这个建议。' : '如果只有20分钟，第一天怎么调整？用两句话回答。')
   await page.getByRole('button', { name: '发送', exact: true }).click()
   await finish()
@@ -85,6 +116,18 @@ async function conversation(page, admin) {
   await page.getByText('停止生成', { exact: true }).click()
   await page.getByText('已停止生成', { exact: false }).waitFor()
   await page.getByText('新对话', { exact: true }).click()
+  assert.equal(await page.locator('article').count(), 0)
+  await page.getByRole('button', { name: '本地记录' }).click()
+  await layout(page, admin ? 'admin-history' : 'member-history')
+  await page.locator('.history-item').click()
+  await page.locator('article .error').waitFor()
+  assert.equal(await page.locator('article').count(), 3)
+  await page.getByRole('button', { name: '本地记录' }).click()
+  await page.getByRole('button', { name: '删除对话' }).click()
+  await page.getByRole('button', { name: '删除', exact: true }).click()
+  await page.getByText('暂无本地对话').waitFor()
+  await page.reload()
+  await page.locator('.welcome').waitFor()
   assert.equal(await page.locator('article').count(), 0)
 }
 try {
@@ -115,7 +158,16 @@ try {
   }
   console.log('PASS 鉴权、参数校验与三个周期的报表核对')
   await admin.goto('/admin/analytics')
+  await admin.locator('[data-chart="popularEquipment"]').waitFor()
+  assert.equal(await admin.locator('canvas[data-chart]').count(), 4)
+  await layout(admin, 'insight-charts')
+  await admin.getByText('近 90 天', { exact: true }).first().click()
+  await admin.locator('[data-chart="attendanceTrend"][aria-label*="90 天"]').waitFor()
+  await admin.setViewportSize({ width: 375, height: 800 })
+  await layout(admin, 'insights-mobile')
+  await admin.setViewportSize(options.viewport)
   await admin.getByText('近 7 天', { exact: true }).first().click()
+  await admin.locator('[data-chart="attendanceTrend"][aria-label*="7 天"]').waitFor()
   await admin.getByText('AI 分析本期').click()
   await admin.locator('.summary').waitFor()
   await layout(admin, 'admin-assistant')
@@ -130,7 +182,7 @@ try {
   const payments = admin.waitForResponse(r => r.url().includes('/payments?') && r.url().includes('status=PENDING'))
   await admin.locator('.summary a[href*="payments"]').click()
   assert.equal((await (await payments).json()).data.total, snapshot.pendingPayments)
-  console.log('PASS 经营决策入口、对话、追问、停止与移动端')
+  console.log('PASS 运营图表、经营决策入口、周期切换、对话恢复与删除、追问、停止与移动端')
   await member.goto('/member/home')
   await member.locator('.page-actions').getByText('AI 健身计划').click()
   await member.locator('.welcome').waitFor()
@@ -139,7 +191,7 @@ try {
   await member.setViewportSize({ width: 390, height: 844 })
   await layout(member, 'member-mobile')
   assert.deepEqual(errors, [])
-  console.log('PASS 会员资料、训练计划、追问、停止与移动端')
+  console.log('PASS 会员资料自动带入、训练计划、对话恢复与删除、追问、停止与移动端')
 } finally {
   await browser.close()
 }

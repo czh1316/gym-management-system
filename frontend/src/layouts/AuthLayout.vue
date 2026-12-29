@@ -9,6 +9,8 @@ const slides = [
   { photo: 'run', title: '跑出自己的节奏', category: '有氧训练', position: '68% 24%' },
   { photo: 'yoga', title: '在呼吸中找回平衡', category: '瑜伽塑形', position: '56% 18%' },
   { photo: 'boxing', title: '每一拳都更有力', category: '格斗搏击', position: '76% 30%' },
+  { photo: 'strength', title: '稳住每一次深蹲', category: '力量训练', position: '63% 12%' },
+  { photo: 'cycling', title: '跟着节拍向前骑', category: '动感单车', position: '82% 18%' },
 ]
 const carousel = ref(null)
 const active = ref(0)
@@ -126,7 +128,7 @@ function finishDrag(event) {
         </div>
       </div>
       <div class="auth-controls">
-        <div class="slide-position" :style="{ '--slide': active }" role="group" aria-label="选择训练图">
+        <div class="slide-position" :style="{ '--slide': active, '--count': slides.length }" role="group" aria-label="选择训练图">
           <button v-for="(slide, index) in slides" :key="slide.photo" type="button"
             :aria-label="'第 ' + (index + 1) + ' 张，' + slide.category" :aria-current="index === active"
             @click="index !== active && carousel.setActiveItem(index)" />
@@ -282,14 +284,15 @@ function finishDrag(event) {
 }
 .auth-controls, .slide-position { display: flex; gap: 12px; align-items: center; }
 .slide-position {
-  --step: 52px;
+  flex: 0 1 calc(52px * var(--count));
+  min-width: 0;
   position: relative;
   margin-right: auto;
   gap: 0;
 }
 .slide-position button {
   padding: 0 3px;
-  width: var(--step);
+  flex: 1;
   height: 44px;
   cursor: pointer;
   background: none;
@@ -306,9 +309,9 @@ function finishDrag(event) {
 .slide-thumb {
   position: absolute;
   left: 3px;
-  width: calc(var(--step) - 6px);
+  width: calc(100% / var(--count) - 6px);
   background: var(--accent);
-  transform: translateX(calc(var(--step) * var(--slide)));
+  transform: translateX(calc((100% + 6px) * var(--slide)));
   transition: transform var(--slide-motion);
   overflow: hidden;
   pointer-events: none;
@@ -326,6 +329,7 @@ function finishDrag(event) {
   to { transform: scaleX(1); }
 }
 .slide-button {
+  flex-shrink: 0;
   width: 44px;
   height: 44px;
   border: 1px solid #ffffff80;
@@ -381,7 +385,7 @@ function finishDrag(event) {
   .auth-brand > span, .training-category { display: none; }
   .auth-caption p { font-size: clamp(22px, 5.8vw, 32px); margin: 0 0 38px; }
   .auth-controls { position: absolute; left: 6vw; right: 5vw; bottom: 20px; gap: 4px; }
-  .slide-position { --step: 44px; margin-left: -3px; }
+  .slide-position { flex-basis: calc(44px * var(--count)); margin-left: -3px; }
   .slide-button { background: #00181766; }
   .slide-toggle { position: absolute; right: 0; bottom: calc(var(--visual-height) - 78px); }
   .auth-card {

@@ -1,6 +1,5 @@
 <script setup>
-import { ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { onMounted, ref } from 'vue'
 import http from '@/api/http'
 
 const training = defineModel({ type: Object, required: true })
@@ -14,13 +13,14 @@ async function importProfile() {
     const { heightCm, weightKg } = await http.get('/api/member/profile')
     if (heightCm != null) training.value.heightCm = Number(heightCm)
     if (weightKg != null) training.value.weightKg = Number(weightKg)
-    if (heightCm == null || weightKg == null) ElMessage.info('个人资料不完整，请补充身高和体重')
+    form.value?.clearValidate()
   } catch {
     // HTTP 拦截器已提示，可继续手动输入。
   } finally {
     importing.value = false
   }
 }
+onMounted(importProfile)
 const rules = {
   heightCm: [{ type: 'number', required: true, min: 100, max: 250, message: '请输入 100–250 cm', trigger: 'blur' }],
   weightKg: [{ type: 'number', required: true, min: 20, max: 300, message: '请输入 20–300 kg', trigger: 'blur' }],
@@ -45,7 +45,7 @@ defineExpose({
         </el-form-item>
       </el-col>
     </el-row>
-    <el-button link type="primary" class="mb-16" :loading="importing" @click="importProfile">从个人资料带入身高和体重</el-button>
+    <el-button link type="primary" class="mb-16" :loading="importing" @click="importProfile">重新读取个人资料</el-button>
     <el-form-item label="训练目标">
       <el-select v-model="training.goal">
         <el-option v-for="goal in ['增强体能', '减脂塑形', '增肌增力', '改善耐力']" :key="goal" :value="goal" />
@@ -72,13 +72,11 @@ defineExpose({
         </el-form-item>
       </el-col>
     </el-row>
-    <el-text tag="p" class="privacy">生成计划或提问时，训练资料和近期对话将发往硅基流动。修改不会写回个人资料。</el-text>
     <el-button type="primary" native-type="submit" class="generate">生成一周训练计划</el-button>
   </el-form>
 </template>
 
 <style scoped>
 .generate { width:100%; }
-.privacy { line-height:1.6; margin:0 0 14px; }
 .el-form :deep(.el-form-item__error) { position:static; line-height:1.5; }
 </style>

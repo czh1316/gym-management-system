@@ -1,16 +1,19 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { Clock, Delete, Plus } from '@element-plus/icons-vue'
 import AppIcon from '@/components/AppIcon.vue'
 import AssistantAnswer from '@/components/AssistantAnswer.vue'
 import DecisionSummary from './admin/DecisionSummary.vue'
 import TrainingForm from './member/TrainingForm.vue'
 import http from '@/api/http'
 import { chat } from '@/api/assistant'
+import { useChatHistory } from '@/stores/chatHistory'
+import { formatDate } from '@/utils/format'
 
 const route = useRoute()
+const router = useRouter()
 const admin = route.meta.role === 'ADMIN'
 const periods = [7, 30, 90]
 const days = ref(periods.includes(Number(route.query.days)) ? Number(route.query.days) : 30)
@@ -19,7 +22,8 @@ const loadError = ref('')
 const loading = ref(false)
 const training = ref({ heightCm: '', weightKg: '', goal: '增强体能', experience: '刚开始', daysPerWeek: 3, minutes: 40 })
 const form = ref(null)
-const turns = ref([])
+const { turns, current, records, storageError, restore, save, select, list, remove } = useChatHistory(admin ? null : training)
+const showHistory = ref(false)
 const question = ref('')
 const busy = ref(false)
 const conversation = ref(null)
@@ -37,9 +41,17 @@ const suggestions = admin ? [
 let controller
 let following = true
 
-function reset() {
-  turns.value = []
+function openHistory() {
+  list()
+  showHistory.value = true
+}
+function switchChat(key = '') {
+  if (busy.value) return
+  select(key)
   question.value = ''
+  showHistory.value = false
+  following = true
+  scroll()
 }
 async function loadReport() {
   loading.value = true
@@ -53,7 +65,16 @@ async function loadReport() {
     loading.value = false
   }
 }
-if (admin) watch(days, () => { reset(); loadReport() }, { immediate: true })
+watch(days, (period, previous) => {
+  question.value = ''
+  restore(admin ? period : 'training')
+  following = true
+  scroll()
+  if (admin) {
+    if (previous) router.replace({ query: { ...route.query, days: period } })
+    loadReport()
+  }
+}, { immediate: true })
 function follow() {
   const el = conversation.value
   following = el.scrollHeight - el.scrollTop - el.clientHeight < 60
@@ -74,7 +95,14 @@ function keydown(event) {
   }
 }
 function stop() { controller?.abort() }
-onBeforeUnmount(stop)
+function savePending() {
+  if (busy.value) save()
+}
+onMounted(() => window.addEventListener('pagehide', savePending))
+onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', savePending)
+  stop()
+})
 async function send(text = question.value) {
   const message = text.trim()
   if (!message || !canAsk.value) return
@@ -83,6 +111,7 @@ async function send(text = question.value) {
   const history = turns.value.filter(t => t.complete).slice(-4).map(t => ({ question: t.question, answer: t.answer.slice(0, 4000) }))
   const context = admin ? { days: days.value } : { training: training.value }
   turns.value.push({ question: message, answer: '', complete: false, error: '' })
+  save()
   const turn = turns.value.at(-1)
   if (message === question.value.trim()) question.value = ''
   controller = new AbortController()
@@ -99,6 +128,7 @@ async function send(text = question.value) {
   } catch (error) {
     turn.error = controller.signal.aborted ? '已停止生成' : error instanceof TypeError ? '网络连接异常，请稍后重试' : error.message
   } finally {
+    save()
     busy.value = false
     controller = null
     scroll()
@@ -121,7 +151,6 @@ async function copy(text) {
         <el-radio-group v-model="days" :disabled="busy || loading" aria-label="分析周期">
           <el-radio-button v-for="d in periods" :key="d" :value="d">近 {{ d }} 天</el-radio-button>
         </el-radio-group>
-        <el-alert v-if="turns.length" class="mt-12" title="切换周期将开始新对话" type="info" :closable="false" />
         <el-skeleton v-if="loading" class="mt-12" :rows="7" animated />
         <el-alert v-else-if="loadError" class="mt-12" :title="loadError" type="error" :closable="false">
           <el-button link type="primary" @click="loadReport">重试</el-button>
@@ -135,8 +164,12 @@ async function copy(text) {
       <template #header>
         <div class="card-head">
           {{ admin ? '经营分析' : '训练咨询' }}
-          <el-button :icon="Plus" :disabled="busy || (!turns.length && !question)" @click="reset">新对话</el-button>
+          <div class="chat-actions">
+            <el-button :icon="Clock" :disabled="busy" @click="openHistory">本地记录</el-button>
+            <el-button :icon="Plus" :disabled="busy || (!turns.length && !question)" @click="switchChat()">新对话</el-button>
+          </div>
         </div>
+        <el-alert v-if="storageError" class="mt-12" :title="storageError" type="warning" :closable="false" />
       </template>
       <div ref="conversation" class="conversation" tabindex="0" aria-label="对话记录" @scroll="follow">
         <div v-if="!turns.length" class="welcome">
@@ -169,6 +202,20 @@ async function copy(text) {
         </div>
       </template>
     </el-card>
+    <el-drawer v-model="showHistory" :title="admin ? '本地记录 · 近 ' + days + ' 天分析' : '本地记录'" size="380px">
+      <el-empty v-if="!records.length" description="暂无本地对话" />
+      <div v-for="record in records" :key="record.key" class="history-row" :class="{ selected: record.key === current }">
+        <button type="button" class="history-item" :aria-current="record.key === current" @click="switchChat(record.key)">
+          <strong>{{ record.title }}</strong>
+          <span>{{ formatDate(record.updated, 'YYYY-MM-DD HH:mm') }} · {{ record.count }} 轮</span>
+        </button>
+        <el-popconfirm title="删除这段本地对话？" confirm-button-text="删除" cancel-button-text="取消" @confirm="remove(record.key)">
+          <template #reference>
+            <el-button text :icon="Delete" aria-label="删除对话" />
+          </template>
+        </el-popconfirm>
+      </div>
+    </el-drawer>
   </div>
 </template>
 
