@@ -1,10 +1,11 @@
 // 跃动健身 后端 API 冒烟脚本（Node 18+，使用内置 fetch）
-// 用法：node gym-server/scripts/api-smoke.mjs [baseUrl]
+// 用法：node gym-management-system/scripts/api-smoke.mjs [baseUrl]
 // 说明：脚本会创建带随机后缀的临时数据并在结束前清理；不会删除种子数据。
 //      若联调/QA 已占用部分时段，个别动态用例可能因冲突而跳过（会打印 SKIP）。
 import { isDeepStrictEqual } from 'node:util';
+import { createLocalApiFetch } from './local-api.mjs';
 
-const BASE = (process.argv[2] || process.env.API_BASE || 'http://localhost:8081').replace(/\/$/, '');
+const fetchApi = createLocalApiFetch(process.argv[2] || process.env.API_BASE || undefined);
 const S = Date.now().toString(36).slice(-5).toUpperCase();
 const pad = (n) => String(n).padStart(2, '0');
 const dayStr = (offsetDays) => {
@@ -46,7 +47,7 @@ class Client {
     if (this.cookie) headers['Cookie'] = this.cookie;
     let res;
     try {
-      res = await fetch(BASE + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      res = await fetchApi(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     } catch (e) {
       return { status: 0, json: null, text: String(e), networkError: true };
     }

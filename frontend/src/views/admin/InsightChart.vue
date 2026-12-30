@@ -109,7 +109,9 @@ onBeforeUnmount(() => chart?.destroy())
       <div class="chart-header"><strong>{{ title }}</strong><span class="muted">{{ period }}</span></div>
     </template>
     <div class="plot">
-      <canvas v-if="rows.length" ref="canvas" role="img" :data-chart="kind" :aria-label="period + title" />
+      <canvas v-if="rows.length" ref="canvas" :data-chart="kind" :aria-label="period + title">
+        {{ period }}{{ title }}
+      </canvas>
       <el-empty v-else description="本期暂无数据" :image-size="80" />
     </div>
   </el-card>

@@ -2,8 +2,10 @@
 // 1) 同一会员并发两次预约同一团课 -> 只成功 1 次
 // 2) 同一会员并发两次抢占同一私教时段 -> 只成功 1 次
 // 3) 两位会员并发抢最后 1 个团课名额 -> 只成功 1 次
-// 用法：node gym-server/scripts/concurrency-check.mjs [baseUrl]
-const BASE = (process.argv[2] || process.env.API_BASE || 'http://localhost:8081').replace(/\/$/, '');
+// 用法：node gym-management-system/scripts/concurrency-check.mjs [baseUrl]
+import { createLocalApiFetch } from './local-api.mjs';
+
+const fetchApi = createLocalApiFetch(process.argv[2] || process.env.API_BASE || undefined);
 const S = Date.now().toString(36).slice(-5).toUpperCase();
 const pad = (n) => String(n).padStart(2, '0');
 const dayStr = (off) => { const d = new Date(); d.setDate(d.getDate() + off); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
@@ -20,7 +22,7 @@ class Client {
     const headers = {};
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (this.cookie) headers['Cookie'] = this.cookie;
-    const res = await fetch(BASE + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    const res = await fetchApi(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     for (const c of (res.headers.getSetCookie ? res.headers.getSetCookie() : [])) {
       const m = c.match(/JSESSIONID=([^;]+)/);
       if (m) this.cookie = 'JSESSIONID=' + m[1];

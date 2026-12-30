@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Clock, Delete, Plus } from '@element-plus/icons-vue'
@@ -51,7 +51,6 @@ function switchChat(key = '') {
   question.value = ''
   showHistory.value = false
   following = true
-  scroll()
 }
 async function loadReport() {
   loading.value = true
@@ -65,24 +64,26 @@ async function loadReport() {
     loading.value = false
   }
 }
-watch(days, (period, previous) => {
+// 切换会话和接收流式回答时，等消息渲染完再跟随到底部。
+watch([conversation, turns, busy, () => turns.value.at(-1)?.answer], () => {
+  const el = conversation.value
+  if (el && following) el.scrollTop = el.scrollHeight
+}, { flush: 'post' })
+
+watch(days, async (period, previous) => {
   question.value = ''
   restore(admin ? period : 'training')
   following = true
-  scroll()
-  if (admin) {
-    if (previous) router.replace({ query: { ...route.query, days: period } })
-    loadReport()
-  }
+  if (!admin) return
+  if (!previous) return loadReport()
+  await Promise.all([
+    router.replace({ query: { ...route.query, days: period } }),
+    loadReport(),
+  ])
 }, { immediate: true })
 function follow() {
   const el = conversation.value
   following = el.scrollHeight - el.scrollTop - el.clientHeight < 60
-}
-async function scroll() {
-  await nextTick()
-  const el = conversation.value
-  if (el && following) el.scrollTop = el.scrollHeight
 }
 function choose(text) {
   question.value = text
@@ -91,7 +92,7 @@ function choose(text) {
 function keydown(event) {
   if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
     event.preventDefault()
-    send()
+    return send()
   }
 }
 function stop() { controller?.abort() }
@@ -117,12 +118,11 @@ async function send(text = question.value) {
   controller = new AbortController()
   busy.value = true
   following = true
-  scroll()
   if (window.innerWidth <= 800) conversation.value.closest('.dialogue').scrollIntoView({ block: 'start' })
   try {
     await chat(admin ? 'admin' : 'member', { question: message, history, ...context }, controller.signal, (event, data) => {
       if (event === 'report') report.value = data
-      if (event === 'delta') { turn.answer += data.text; scroll() }
+      if (event === 'delta') turn.answer += data.text
     })
     turn.complete = true
   } catch (error) {
@@ -131,7 +131,6 @@ async function send(text = question.value) {
     save()
     busy.value = false
     controller = null
-    scroll()
   }
 }
 async function copy(text) {
