@@ -2,6 +2,8 @@
 // 用法：node gym-server/scripts/api-smoke.mjs [baseUrl]
 // 说明：脚本会创建带随机后缀的临时数据并在结束前清理；不会删除种子数据。
 //      若联调/QA 已占用部分时段，个别动态用例可能因冲突而跳过（会打印 SKIP）。
+import { isDeepStrictEqual } from 'node:util';
+
 const BASE = (process.argv[2] || process.env.API_BASE || 'http://localhost:8081').replace(/\/$/, '');
 const S = Date.now().toString(36).slice(-5).toUpperCase();
 const pad = (n) => String(n).padStart(2, '0');
@@ -170,7 +172,7 @@ async function main() {
   r = await admin.get('/api/admin/members/999999');
   check('会员详情不存在 -> 404', r.status === 404, r);
 
-  const phoneSuffix = String(Date.now()).slice(-7);
+  const phoneSuffix = String(Date.now()).slice(-8);
   const tempMemberPhone = '188' + phoneSuffix;
   let tempMember = null;
   r = await admin.post('/api/admin/members', { name: `冒烟会员${S}`, gender: '男', age: 30, heightCm: 175, weightKg: 70, phone: tempMemberPhone, email: `smoke_${S}@yuefit.cn`, emergencyContact: '紧急联系人', notes: 'API 冒烟临时成员' });
@@ -385,6 +387,15 @@ async function main() {
   // 会员资料编辑
   r = await tempClient.put('/api/member/profile', { name: `冒烟会员${S}改`, gender: '男', age: 31, heightCm: 177, weightKg: 72.5, phone: tempMemberPhone, email: `smoke_${S}@yuefit.cn`, emergencyContact: '新联系人', notes: '资料已更新' });
   check('会员编辑个人资料', ok(r) && Number(data(r).heightCm) === 177 && data(r).email === `smoke_${S}@yuefit.cn`, r);
+  const savedProfile = data(r);
+  for (const phone of ['12345', '12812345678', '1381234567a', '138123456789']) {
+    r = await tempClient.put('/api/member/profile', {
+      name: '周伟', gender: '男', age: 28, heightCm: 175, weightKg: 70, phone,
+    });
+    check(`27-2 个人资料拒绝无效手机号 ${phone}`, r.status === 400 && msg(r) === '手机号格式不正确' && data(r) === null, r);
+    const current = await tempClient.get('/api/member/profile');
+    check(`拒绝 ${phone} 后个人资料保持不变`, ok(current) && isDeepStrictEqual(data(current), savedProfile), current);
+  }
   // 使用另一名种子会员当前的手机号验证冲突，其余字段沿用已登录会员的资料。
   const secondMember = data(await admin.get('/api/admin/members/2'))?.member;
   const collision = memberProfile?.memberNo === 'M1001' && secondMember?.memberNo === 'M1002'

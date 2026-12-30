@@ -46,7 +46,7 @@ const rules = {
   ],
   phone: [
     { required: true, message: '请填写手机号', trigger: 'blur' },
-    { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的 11 位手机号', trigger: 'blur' },
+    { pattern: /^1[3-9]\d{9}$/, message: '手机号格式不正确', trigger: 'blur' },
   ],
   email: [
     { max: 100, message: '邮箱长度不能超过 100 个字符', trigger: 'blur' },

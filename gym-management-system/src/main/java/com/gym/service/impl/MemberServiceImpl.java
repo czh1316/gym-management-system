@@ -244,7 +244,7 @@ public class MemberServiceImpl implements MemberService {
             throw BusinessException.badRequest("体重需在 20-300kg 之间");
         }
         String phone = Params.requireText(req.phone(), "手机号");
-        if (phone.length() > 20) {
+        if (!Rules.MOBILE_PHONE_PATTERN.matcher(phone).matches()) {
             throw BusinessException.badRequest("手机号格式不正确");
         }
         Member phoneOwner = memberMapper.findByPhone(phone);
