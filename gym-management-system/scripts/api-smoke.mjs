@@ -2,6 +2,7 @@
 // 用法：node gym-management-system/scripts/api-smoke.mjs [baseUrl]
 // 说明：脚本会创建带随机后缀的临时数据并在结束前清理；不会删除种子数据。
 //      若联调/QA 已占用部分时段，个别动态用例可能因冲突而跳过（会打印 SKIP）。
+import { STATUS_CODES } from 'node:http';
 import { isDeepStrictEqual } from 'node:util';
 import { createLocalApiFetch } from './local-api.mjs';
 
@@ -20,16 +21,12 @@ let passed = 0;
 const failures = [];
 const skips = [];
 
-// 失败摘要只输出状态和计数，避免响应正文、会员资料或控制字符进入日志。
+// 日志只使用 Node 内置的 HTTP 状态码，不拼接响应正文中的任何字段。
+const httpStatuses = Object.keys(STATUS_CODES).map(Number);
 function failureSummary(detail) {
   if (detail?.networkError) return '网络请求失败';
-  if (Number.isInteger(detail?.status)) {
-    const code = detail.json?.code;
-    return Number.isInteger(code) ? `HTTP ${detail.status}，业务码 ${code}` : `HTTP ${detail.status}`;
-  }
-  if (Array.isArray(detail)) return `返回 ${detail.length} 条记录`;
-  if (Number.isInteger(detail?.total)) return `总数 ${detail.total}`;
-  return '返回数据与预期不符';
+  const status = httpStatuses.find(code => code === detail?.status);
+  return status ? `HTTP ${status}` : '返回数据与预期不符';
 }
 
 function check(name, cond, detail) {
