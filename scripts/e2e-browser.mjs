@@ -446,7 +446,7 @@ async function phaseLogin(browser) {
     return {
       formFits: form.width >= 320 && form.left >= 0 && form.right <= window.innerWidth,
       hasVisual: visual?.width >= window.innerWidth * 0.3 && visual?.height > 0,
-      switches: switches.filter(el => el.offsetWidth && el.offsetHeight).map(el => el.dataset.loginRole).sort(),
+      switches: switches.filter(el => el.offsetWidth && el.offsetHeight).map(el => el.dataset.loginRole),
       activeRole: card.dataset.role,
       heading: card.querySelector('.login-title')?.innerText.trim(),
       empty: [...document.querySelectorAll('.login-form input')].filter(input => input.value === '').length === 2,
@@ -457,7 +457,8 @@ async function phaseLogin(browser) {
   })
   check('桌面登录表单宽度适合输入且完整显示', loginInfo.formFits, JSON.stringify(loginInfo))
   check('登录页有可见的健身主题主图区域', loginInfo.hasVisual, JSON.stringify(loginInfo))
-  check('会员登录页仅显示教练和管理员两个切换入口', loginInfo.switches.join(',') === 'ADMIN,COACH', JSON.stringify(loginInfo.switches))
+  check('会员登录页仅显示教练和管理员两个切换入口', loginInfo.switches.length === 2 &&
+    loginInfo.switches.includes('ADMIN') && loginInfo.switches.includes('COACH'), JSON.stringify(loginInfo.switches))
   check('登录页默认显示会员登录', loginInfo.activeRole === 'MEMBER' && loginInfo.heading === '会员登录' && await page.locator('.login-title').isVisible(), loginInfo.heading)
   check('登录页不预置演示账号：账号与密码输入框均为空', loginInfo.empty)
   check('登录页提供“立即注册”会员注册入口', loginInfo.registerLink === '立即注册', loginInfo.registerLink)

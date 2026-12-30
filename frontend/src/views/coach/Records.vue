@@ -64,18 +64,17 @@ async function loadRecords() {
 
 function search() {
   query.page = 1
-  loadRecords()
+  return loadRecords()
 }
 
 function reset() {
   query.memberId = ''
-  query.page = 1
-  loadRecords()
+  return search()
 }
 
 function onPageChange(page) {
   query.page = page
-  loadRecords()
+  return loadRecords()
 }
 
 // ---------- 删除训练记录 ----------
@@ -145,8 +144,8 @@ function openCreate(presetMemberId) {
   recordForm.intensity = 'MEDIUM'
   recordForm.notes = ''
   recordVisible.value = true
-  if (!students.value.length) loadStudents()
-  nextTick(() => recordFormRef.value?.clearValidate())
+  const clearValidation = nextTick(() => recordFormRef.value?.clearValidate())
+  return students.value.length ? clearValidation : Promise.all([loadStudents(), clearValidation])
 }
 
 function onRecordDialogClosed() {
@@ -188,8 +187,7 @@ async function submitRecord() {
 onMounted(() => {
   const memberId = Number(route.query.memberId)
   if (Number.isFinite(memberId) && memberId > 0) query.memberId = memberId
-  loadStudents()
-  loadRecords()
+  return Promise.all([loadStudents(), loadRecords()])
 })
 </script>
 

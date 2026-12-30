@@ -100,19 +100,19 @@ function classTime({ startTime, endTime }) {
 
 function search() {
   query.page = 1
-  load()
+  return load()
 }
 
 function resetQuery() {
   query.keyword = ''
   query.scope = 'all'
   query.page = 1
-  load()
+  return load()
 }
 
 function onPageChange(page) {
   query.page = page
-  load()
+  return load()
 }
 
 async function loadOptions(current = null) {
@@ -160,7 +160,7 @@ function openCreate() {
   Object.assign(form, emptyForm())
   dialogVisible.value = true
   nextTick(() => formRef.value?.clearValidate())
-  loadOptions()
+  return loadOptions()
 }
 
 function openEdit(row) {
@@ -180,7 +180,7 @@ function openEdit(row) {
   })
   dialogVisible.value = true
   nextTick(() => formRef.value?.clearValidate())
-  loadOptions(row)
+  return loadOptions(row)
 }
 
 function onStartChange() {

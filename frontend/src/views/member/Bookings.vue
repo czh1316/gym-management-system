@@ -50,21 +50,21 @@ async function loadTab(key) {
 }
 
 function loadActive() {
-  loadTab(activeTab.value)
+  return loadTab(activeTab.value)
 }
 
 function onTabChange(name) {
-  loadTab(name || activeTab.value)
+  return loadTab(name || activeTab.value)
 }
 
 function onScopeChange() {
   current.value.page = 1
-  loadActive()
+  return loadActive()
 }
 
 function onPageChange(page) {
   current.value.page = page
-  loadActive()
+  return loadActive()
 }
 
 function canCancel(row) {
@@ -103,10 +103,7 @@ async function cancelBooking(row) {
   }
 }
 
-onMounted(() => {
-  tabs.class.loading = true
-  loadTab('class')
-})
+onMounted(loadActive)
 </script>
 
 <template>

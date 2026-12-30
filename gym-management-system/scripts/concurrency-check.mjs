@@ -39,6 +39,11 @@ class Client {
 }
 const ok = (r) => r.status === 200 && r.json && r.json.code === 0;
 
+function checkBookingRace(name, a, b) {
+  const successAndConflict = (a.status === 200 && b.status === 409) || (a.status === 409 && b.status === 200);
+  check(name, successAndConflict, { a: a.status, b: b.status, ma: a.message, mb: b.message });
+}
+
 async function main() {
   const admin = new Client();
   if (!ok(await admin.login('ADMIN', 'admin'))) throw new Error('admin 登录失败');
@@ -70,8 +75,7 @@ async function main() {
   if (!free) { console.log('  SKIP  无可预约团课'); } else {
     const before = free.bookedCount;
     const [a, b] = await Promise.all([m1.post(`/api/member/classes/${free.id}/book`), m1.post(`/api/member/classes/${free.id}/book`)]);
-    const codes = [a.status, b.status].sort();
-    check('并发两次预约同一课程：仅 1 个 200、1 个 409', codes[0] === 200 && codes[1] === 409, { a: a.status, b: b.status, ma: a.message, mb: b.message });
+    checkBookingRace('并发两次预约同一课程：仅 1 个 200、1 个 409', a, b);
     const afterList = await m1.get('/api/member/classes?page=1&pageSize=100');
     const after = (afterList.data.items || []).find((c) => c.id === free.id);
     check('课程 bookedCount 只 +1', after.bookedCount === before + 1, { before, after: after.bookedCount });
@@ -93,8 +97,7 @@ async function main() {
   }
   if (!slot) { console.log('  SKIP  无可用私教时段'); } else {
     const [a, b] = await Promise.all([m1.post('/api/member/coach-bookings', { slotId: slot.id, focus: '并发私教测试' }), m1.post('/api/member/coach-bookings', { slotId: slot.id, focus: '并发私教测试' })]);
-    const codes = [a.status, b.status].sort();
-    check('并发抢占同一时段：仅 1 个 200、1 个 409', codes[0] === 200 && codes[1] === 409, { a: a.status, b: b.status, ma: a.message, mb: b.message });
+    checkBookingRace('并发抢占同一时段：仅 1 个 200、1 个 409', a, b);
     const mine = await m1.get('/api/member/coach-bookings?scope=upcoming&pageSize=100');
     const same = (mine.data.items || []).filter((x) => x.status === 'CONFIRMED' && x.startTime === slot.startTime);
     check('仅生成 1 条有效私教预约', same.length === 1, { count: same.length });
@@ -118,8 +121,7 @@ async function main() {
   }
   if (clazz) {
     const [a, b] = await Promise.all([m1.post(`/api/member/classes/${clazz.data.id}/book`), m2.post(`/api/member/classes/${clazz.data.id}/book`)]);
-    const codes = [a.status, b.status].sort();
-    check('两位会员并发抢 1 个名额：仅 1 个 200、1 个 409', codes[0] === 200 && codes[1] === 409, { a: a.status, b: b.status, ma: a.message, mb: b.message });
+    checkBookingRace('两位会员并发抢 1 个名额：仅 1 个 200、1 个 409', a, b);
     const loserMsg = a.status === 409 ? a.message : b.message;
     check('失败方提示名额已满', /名额已满/.test(loserMsg || ''), loserMsg);
     const all = await admin.get('/api/admin/classes?keyword=' + encodeURIComponent(`并发抢位课${S}`) + '&scope=upcoming&pageSize=10');

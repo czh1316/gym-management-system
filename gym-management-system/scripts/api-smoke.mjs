@@ -19,13 +19,27 @@ const TODAY = dayStr(0);
 let passed = 0;
 const failures = [];
 const skips = [];
+
+// 失败摘要只输出状态和计数，避免响应正文、会员资料或控制字符进入日志。
+function failureSummary(detail) {
+  if (detail?.networkError) return '网络请求失败';
+  if (Number.isInteger(detail?.status)) {
+    const code = detail.json?.code;
+    return Number.isInteger(code) ? `HTTP ${detail.status}，业务码 ${code}` : `HTTP ${detail.status}`;
+  }
+  if (Array.isArray(detail)) return `返回 ${detail.length} 条记录`;
+  if (Number.isInteger(detail?.total)) return `总数 ${detail.total}`;
+  return '返回数据与预期不符';
+}
+
 function check(name, cond, detail) {
   if (cond) {
     passed++;
     console.log(`  PASS  ${name}`);
   } else {
-    failures.push(`${name} :: ${detail === undefined ? '' : (typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 500)}`);
-    console.log(`  FAIL  ${name} :: ${detail === undefined ? '' : (typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 500)}`);
+    const failure = `${name} :: ${failureSummary(detail)}`;
+    failures.push(failure);
+    console.log(`  FAIL  ${failure}`);
   }
 }
 function skip(name, why) {
@@ -48,8 +62,8 @@ class Client {
     let res;
     try {
       res = await fetchApi(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-    } catch (e) {
-      return { status: 0, json: null, text: String(e), networkError: true };
+    } catch {
+      return { status: 0, json: null, networkError: true };
     }
     const setCookies = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
     for (const c of setCookies) {
@@ -59,10 +73,8 @@ class Client {
         else this.cookie = 'JSESSIONID=' + m[1];
       }
     }
-    const text = await res.text();
-    let json = null;
-    try { json = text ? JSON.parse(text) : null; } catch (e) { /* ignore */ }
-    return { status: res.status, json, text, headers: res.headers };
+    const json = await res.json().catch(() => null);
+    return { status: res.status, json, headers: res.headers };
   }
   get(p) { return this.request('GET', p); }
   post(p, b) { return this.request('POST', p, b === undefined ? {} : b); }
@@ -474,7 +486,7 @@ async function main() {
   r = await admin.post('/api/admin/classes', { name: tempClassName, category: '体能训练', coachId: 5, venueId: tempVenue?.id, startTime: classStart, endTime: classEnd, capacity: 5, calories: 300, difficulty: '初级', description: '冒烟临时课程' });
   const tempClass = data(r);
   if (!ok(r) && r.status === 409) {
-    skip('临时课程创建（coach05 该时段被占）', msg(r));
+    skip('临时课程创建', 'coach05 该时段被占（HTTP 409）');
   } else {
     check('新增课程 -> ClassVO（CLS 编号、OPEN、bookedCount 0）', ok(r) && /^CLS\d{3}$/.test(tempClass?.classNo || '') && tempClass?.status === 'OPEN' && tempClass?.bookedCount === 0 && tempClass?.availableSeats === 5 && tempClass?.coachId === coach05?.id && tempClass?.coachName === coach05?.name && tempClass?.venueName === tempVenueName, tempClass);
   }
